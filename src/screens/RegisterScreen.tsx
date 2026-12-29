@@ -4,43 +4,61 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton, AuthField, ScreenHeader } from '../components';
+import { useRegistration } from '../context';
 import type { RootStackParamList } from '../navigation/types';
 import {
   borderRadius,
   colors,
   fontSizes,
   spacing,
-  validateEmail,
-  validatePassword,
+  validateRegistrationDetails,
+  type RegistrationErrors,
 } from '../utilities';
 
 type RegisterScreenProps = NativeStackScreenProps<RootStackParamList, 'Register'>;
 
-type RegisterErrors = {
-  name?: string;
-  email?: string;
-  password?: string;
-};
-
 export function RegisterScreen({ navigation }: RegisterScreenProps) {
-  const [name, setName] = useState('');
+  const { register } = useRegistration();
+  const [childName, setChildName] = useState('');
+  const [parentName, setParentName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState<RegisterErrors>({});
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [errors, setErrors] = useState<RegistrationErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [successName, setSuccessName] = useState<string | null>(null);
 
-  const handleRegister = () => {
-    const nextErrors: RegisterErrors = {
-      name: name.trim() ? undefined : 'Please enter your name.',
-      email: validateEmail(email),
-      password: validatePassword(password),
-    };
-    setErrors(nextErrors);
-    if (nextErrors.name || nextErrors.email || nextErrors.password) return;
-
-    navigation.navigate('Main');
+  const clearError = (field: keyof RegistrationErrors) => {
+    setErrors((current) => ({ ...current, [field]: undefined }));
+    setFormError(null);
   };
 
-  const hasErrors = Boolean(errors.name || errors.email || errors.password);
+  const handleRegister = () => {
+    const nextErrors = validateRegistrationDetails({
+      childName,
+      parentName,
+      email,
+      password,
+      confirmPassword,
+    });
+
+    if (Object.values(nextErrors).some(Boolean)) {
+      setErrors(nextErrors);
+      setFormError('Please fix the highlighted fields to create your account.');
+      return;
+    }
+
+    const result = register({ childName, parentName, email });
+    if (!result.ok) {
+      setErrors({ email: result.error });
+      setFormError(result.error);
+      return;
+    }
+
+    setErrors({});
+    setFormError(null);
+    setSuccessName(childName.trim());
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -54,55 +72,100 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
         </View>
         <ScreenHeader title="Join KidFin!" subtitle="Start your saving adventure today." />
 
-        <View style={styles.form}>
-          <AuthField
-            label="Your name"
-            value={name}
-            onChangeText={(value) => {
-              setName(value);
-              if (errors.name) setErrors((current) => ({ ...current, name: undefined }));
-            }}
-            placeholder="Alex"
-            error={errors.name}
-          />
-          <AuthField
-            label="Email"
-            value={email}
-            onChangeText={(value) => {
-              setEmail(value);
-              if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
-            }}
-            placeholder="alex@kidfin.app"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            error={errors.email}
-          />
-          <AuthField
-            label="Password"
-            value={password}
-            onChangeText={(value) => {
-              setPassword(value);
-              if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
-            }}
-            placeholder="Choose a password"
-            secureTextEntry
-            showPasswordToggle
-            autoCapitalize="none"
-            error={errors.password}
-          />
-
-          {hasErrors ? (
-            <Text style={styles.summaryError} accessibilityRole="alert">
-              Please fix the highlighted fields to create your account.
+        {successName ? (
+          <View style={styles.successCard}>
+            <Text style={styles.successEmoji}>🎉</Text>
+            <Text style={styles.successTitle}>Welcome to KidFin, {successName}!</Text>
+            <Text style={styles.successBody}>
+              Your account is ready. You can now explore chores, goals and rewards.
             </Text>
-          ) : null}
+            <ActionButton
+              label="Continue to KidFin"
+              variant="success"
+              onPress={() => navigation.navigate('Main')}
+            />
+          </View>
+        ) : (
+          <>
+            <View style={styles.form}>
+              <AuthField
+                label="Child's name"
+                value={childName}
+                onChangeText={(value) => {
+                  setChildName(value);
+                  if (errors.childName) clearError('childName');
+                }}
+                placeholder="Alex"
+                error={errors.childName}
+              />
+              <AuthField
+                label="Parent's name"
+                value={parentName}
+                onChangeText={(value) => {
+                  setParentName(value);
+                  if (errors.parentName) clearError('parentName');
+                }}
+                placeholder="Sam"
+                error={errors.parentName}
+              />
+              <AuthField
+                label="Email"
+                value={email}
+                onChangeText={(value) => {
+                  setEmail(value);
+                  if (errors.email) clearError('email');
+                }}
+                placeholder="parent@kidfin.app"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                error={errors.email}
+              />
+              <AuthField
+                label="Password"
+                value={password}
+                onChangeText={(value) => {
+                  setPassword(value);
+                  if (errors.password) clearError('password');
+                }}
+                placeholder="At least 6 characters"
+                secureTextEntry
+                showPasswordToggle
+                autoCapitalize="none"
+                error={errors.password}
+              />
+              <AuthField
+                label="Confirm password"
+                value={confirmPassword}
+                onChangeText={(value) => {
+                  setConfirmPassword(value);
+                  if (errors.confirmPassword) clearError('confirmPassword');
+                }}
+                placeholder="Re-enter your password"
+                secureTextEntry
+                showPasswordToggle
+                autoCapitalize="none"
+                error={errors.confirmPassword}
+              />
 
-          <ActionButton label="Create Account" variant="success" onPress={handleRegister} />
-        </View>
+              {formError ? (
+                <Text style={styles.summaryError} accessibilityRole="alert">
+                  {formError}
+                </Text>
+              ) : null}
 
-        <Pressable onPress={() => navigation.navigate('Login')} style={styles.link}>
-          <Text style={styles.linkText}>Already have an account? Log In</Text>
-        </Pressable>
+              <ActionButton
+                label="Create Account"
+                variant="success"
+                onPress={handleRegister}
+              />
+            </View>
+
+            <Pressable onPress={() => navigation.navigate('Login')} style={styles.link}>
+              <Text style={styles.linkText}>Already have an account? Log In</Text>
+            </Pressable>
+          </>
+        )}
+
         <Pressable onPress={() => navigation.navigate('Welcome')} style={styles.link}>
           <Text style={styles.backLink}>← Back to Welcome</Text>
         </Pressable>
@@ -141,6 +204,30 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  successCard: {
+    backgroundColor: colors.successLight,
+    borderRadius: borderRadius.lg,
+    padding: spacing.xl,
+    gap: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.success,
+  },
+  successEmoji: {
+    fontSize: fontSizes.hero,
+    textAlign: 'center',
+  },
+  successTitle: {
+    color: colors.text,
+    fontSize: fontSizes.xxl,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  successBody: {
+    color: colors.text,
+    fontSize: fontSizes.md,
+    lineHeight: 21,
+    textAlign: 'center',
   },
   summaryError: {
     color: colors.negative,

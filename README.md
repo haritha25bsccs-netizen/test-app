@@ -23,9 +23,9 @@ assets/                 # App icon, adaptive icon, splash, favicon
 src/
   screens/              # WelcomeScreen, LoginScreen, RegisterScreen, HomeScreen, ChoresScreen, GoalsScreen, ProfileScreen
   components/           # Reusable UI (PiggyBankIllustration, BalanceCard, AuthField, ActionButton, ProgressTrack, ...)
-  context/              # KidFinProvider + useKidFin state context and types
+  context/              # KidFinProvider, RegistrationProvider + hooks and types
   navigation/           # Root stack (Welcome -> Login / Register -> Main tabs) and route types
-  utilities/            # Formatting, calculations, and shared colors
+  utilities/            # Formatting, calculations, validation, and theme tokens
 ```
 
 ## Theme
@@ -41,4 +41,6 @@ component, and navigation style:
 - `theme` — combined token object
 
 State is seeded with demo data and kept in memory via `KidFinProvider`; data resets on reload.
+Registered accounts are tracked in memory via `RegistrationProvider` (email duplicates are
+prevented within a session; no backend or plaintext password storage is used).
 `Common-Template/` is an existing submodule and is left untouched.
