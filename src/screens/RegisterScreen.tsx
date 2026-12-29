@@ -5,24 +5,42 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton, AuthField, ScreenHeader } from '../components';
 import type { RootStackParamList } from '../navigation/types';
-import { borderRadius, colors, fontSizes, spacing } from '../utilities';
+import {
+  borderRadius,
+  colors,
+  fontSizes,
+  spacing,
+  validateEmail,
+  validatePassword,
+} from '../utilities';
 
 type RegisterScreenProps = NativeStackScreenProps<RootStackParamList, 'Register'>;
+
+type RegisterErrors = {
+  name?: string;
+  email?: string;
+  password?: string;
+};
 
 export function RegisterScreen({ navigation }: RegisterScreenProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState<RegisterErrors>({});
 
   const handleRegister = () => {
-    if (!name.trim() || !email.trim() || !password) {
-      setError('Please fill in your name, email and password.');
-      return;
-    }
-    setError('');
+    const nextErrors: RegisterErrors = {
+      name: name.trim() ? undefined : 'Please enter your name.',
+      email: validateEmail(email),
+      password: validatePassword(password),
+    };
+    setErrors(nextErrors);
+    if (nextErrors.name || nextErrors.email || nextErrors.password) return;
+
     navigation.navigate('Main');
   };
+
+  const hasErrors = Boolean(errors.name || errors.email || errors.password);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -40,24 +58,45 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
           <AuthField
             label="Your name"
             value={name}
-            onChangeText={setName}
+            onChangeText={(value) => {
+              setName(value);
+              if (errors.name) setErrors((current) => ({ ...current, name: undefined }));
+            }}
             placeholder="Alex"
+            error={errors.name}
           />
           <AuthField
             label="Email"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(value) => {
+              setEmail(value);
+              if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
+            }}
             placeholder="alex@kidfin.app"
             keyboardType="email-address"
+            autoCapitalize="none"
+            error={errors.email}
           />
           <AuthField
             label="Password"
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(value) => {
+              setPassword(value);
+              if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
+            }}
             placeholder="Choose a password"
             secureTextEntry
+            showPasswordToggle
+            autoCapitalize="none"
+            error={errors.password}
           />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+
+          {hasErrors ? (
+            <Text style={styles.summaryError} accessibilityRole="alert">
+              Please fix the highlighted fields to create your account.
+            </Text>
+          ) : null}
+
           <ActionButton label="Create Account" variant="success" onPress={handleRegister} />
         </View>
 
@@ -103,10 +142,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  error: {
+  summaryError: {
     color: colors.negative,
     fontSize: fontSizes.md,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   link: {
     alignItems: 'center',

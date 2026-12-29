@@ -5,23 +5,31 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton, AuthField, ScreenHeader } from '../components';
 import type { RootStackParamList } from '../navigation/types';
-import { borderRadius, colors, fontSizes, spacing } from '../utilities';
+import {
+  borderRadius,
+  colors,
+  fontSizes,
+  spacing,
+  validateLoginDetails,
+  type LoginErrors,
+} from '../utilities';
 
 type LoginScreenProps = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
 export function LoginScreen({ navigation }: LoginScreenProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState<LoginErrors>({});
 
   const handleLogin = () => {
-    if (!email.trim() || !password) {
-      setError('Please enter your email and password.');
-      return;
-    }
-    setError('');
+    const nextErrors = validateLoginDetails(email, password);
+    setErrors(nextErrors);
+    if (nextErrors.email || nextErrors.password) return;
+
     navigation.navigate('Main');
   };
+
+  const hasErrors = Boolean(errors.email || errors.password);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -39,18 +47,37 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
           <AuthField
             label="Email"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(value) => {
+              setEmail(value);
+              if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
+            }}
             placeholder="alex@kidfin.app"
             keyboardType="email-address"
+            autoCapitalize="none"
+            error={errors.email}
           />
           <AuthField
             label="Password"
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(value) => {
+              setPassword(value);
+              if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
+            }}
             placeholder="Enter your password"
             secureTextEntry
+            showPasswordToggle
+            autoCapitalize="none"
+            error={errors.password}
           />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+
+          {hasErrors ? (
+            <Text style={styles.summaryError} accessibilityRole="alert">
+              Please fix the highlighted fields to log in.
+            </Text>
+          ) : (
+            <Text style={styles.hint}>Demo mode: any valid email and 6+ character password works.</Text>
+          )}
+
           <ActionButton label="Log In" onPress={handleLogin} />
         </View>
 
@@ -96,10 +123,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  error: {
+  summaryError: {
     color: colors.negative,
     fontSize: fontSizes.md,
-    fontWeight: '700',
+    fontWeight: '800',
+  },
+  hint: {
+    color: colors.muted,
+    fontSize: fontSizes.sm,
   },
   link: {
     alignItems: 'center',
