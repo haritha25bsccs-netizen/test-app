@@ -1,2 +1,3 @@
 export { AppNavigator } from './AppNavigator';
-export type { RootTabParamList } from './types';
+export { MainTabs } from './MainTabs';
+export type { RootStackParamList, RootTabParamList } from './types';

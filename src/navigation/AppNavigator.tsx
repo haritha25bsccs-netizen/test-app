@@ -1,19 +1,12 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import {
-  DefaultTheme,
-  NavigationContainer,
-  type Theme,
-} from '@react-navigation/native';
-import type { ComponentProps } from 'react';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { DefaultTheme, NavigationContainer, type Theme } from '@react-navigation/native';
 
-import { ChoresScreen, GoalsScreen, HomeScreen, ProfileScreen } from '../screens';
-import { colors, theme } from '../utilities';
-import type { RootTabParamList } from './types';
+import { LoginScreen, RegisterScreen, WelcomeScreen } from '../screens';
+import { theme } from '../utilities';
+import { MainTabs } from './MainTabs';
+import type { RootStackParamList } from './types';
 
-const Tab = createBottomTabNavigator<RootTabParamList>();
-
-type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const navigationTheme: Theme = {
   ...DefaultTheme,
@@ -27,53 +20,39 @@ const navigationTheme: Theme = {
   },
 };
 
-const tabs: { name: keyof RootTabParamList; label: string; icon: IconName }[] = [
-  { name: 'Home', label: 'Home', icon: 'home-outline' },
-  { name: 'Chores', label: 'Chores', icon: 'clipboard-check-outline' },
-  { name: 'Goals', label: 'Goals', icon: 'piggy-bank-outline' },
-  { name: 'Profile', label: 'Profile', icon: 'account-circle-outline' },
-];
-
 export function AppNavigator() {
   return (
     <NavigationContainer theme={navigationTheme}>
-      <Tab.Navigator
+      <Stack.Navigator
+        initialRouteName="Welcome"
         screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: colors.primary,
-          tabBarInactiveTintColor: colors.muted,
-          tabBarStyle: {
-            backgroundColor: colors.surface,
-            borderTopColor: colors.border,
-          },
+          headerStyle: { backgroundColor: theme.colors.surface },
+          headerTintColor: theme.colors.primary,
+          headerTitleStyle: { color: theme.colors.text, fontWeight: '800' },
+          headerShadowVisible: false,
         }}
       >
-        {tabs.map(({ name, label, icon }) => (
-          <Tab.Screen
-            key={name}
-            name={name}
-            options={{
-              title: label,
-              tabBarIcon: ({ color, size }) => (
-                <MaterialCommunityIcons name={icon} size={size} color={color} />
-              ),
-            }}
-          >
-            {() => {
-              switch (name) {
-                case 'Home':
-                  return <HomeScreen />;
-                case 'Chores':
-                  return <ChoresScreen />;
-                case 'Goals':
-                  return <GoalsScreen />;
-                case 'Profile':
-                  return <ProfileScreen />;
-              }
-            }}
-          </Tab.Screen>
-        ))}
-      </Tab.Navigator>
+        <Stack.Screen
+          name="Welcome"
+          component={WelcomeScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="Login"
+          component={LoginScreen}
+          options={{ title: 'Log In' }}
+        />
+        <Stack.Screen
+          name="Register"
+          component={RegisterScreen}
+          options={{ title: 'Create Account' }}
+        />
+        <Stack.Screen
+          name="Main"
+          component={MainTabs}
+          options={{ headerShown: false }}
+        />
+      </Stack.Navigator>
     </NavigationContainer>
   );
 }

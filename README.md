@@ -21,10 +21,10 @@ index.ts                # Expo entry point
 app.json                # Expo app configuration
 assets/                 # App icon, adaptive icon, splash, favicon
 src/
-  screens/              # HomeScreen, ChoresScreen, GoalsScreen, ProfileScreen
-  components/           # Reusable UI (BalanceCard, ActionButton, ProgressTrack, ...)
+  screens/              # WelcomeScreen, LoginScreen, RegisterScreen, HomeScreen, ChoresScreen, GoalsScreen, ProfileScreen
+  components/           # Reusable UI (PiggyBankIllustration, BalanceCard, AuthField, ActionButton, ProgressTrack, ...)
   context/              # KidFinProvider + useKidFin state context and types
-  navigation/           # Bottom tab navigator and route types
+  navigation/           # Root stack (Welcome -> Login / Register -> Main tabs) and route types
   utilities/            # Formatting, calculations, and shared colors
 ```
 
