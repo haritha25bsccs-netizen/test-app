@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Transaction } from '../context/types';
-import { borderRadius, colors, fontSizes, formatDate, formatSignedCurrency, spacing } from '../utilities';
+import { borderRadius, colors, fontSizes, formatDate, formatSignedCoins, spacing } from '../utilities';
 
 type ActivityRowProps = {
   transaction: Transaction;
@@ -29,7 +29,7 @@ export function ActivityRow({ transaction }: ActivityRowProps) {
         <Text style={styles.date}>{formatDate(transaction.date)}</Text>
       </View>
       <Text style={[styles.amount, { color: isEarning ? colors.successDark : colors.warningDark }]}>
-        {formatSignedCurrency(transaction.amount)}
+        {formatSignedCoins(transaction.amount)}
       </Text>
     </View>
   );

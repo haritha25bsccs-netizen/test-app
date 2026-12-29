@@ -9,7 +9,7 @@ import {
   borderRadius,
   colors,
   fontSizes,
-  formatCurrency,
+  formatCoins,
   getTotalEarned,
   getTotalSaved,
   spacing,
@@ -39,14 +39,14 @@ export function ProfileScreen() {
             <Text style={styles.name}>{user?.childName ?? 'KidFin explorer'}</Text>
             <Text style={styles.role}>Junior saver</Text>
           </View>
-          <Text style={styles.balance}>{formatCurrency(balance)}</Text>
+          <Text style={styles.balance}>{formatCoins(balance)}</Text>
         </View>
 
         <SectionTitle title="Summary" />
         <View style={styles.card}>
           <SummaryRow label="Chores completed" value={`${chores.filter((c) => c.completed).length} / ${chores.length}`} />
-          <SummaryRow label="Total earned" value={formatCurrency(getTotalEarned(transactions))} />
-          <SummaryRow label="Saved for goals" value={formatCurrency(getTotalSaved(goals))} />
+          <SummaryRow label="Total earned" value={formatCoins(getTotalEarned(transactions))} />
+          <SummaryRow label="Saved for goals" value={formatCoins(getTotalSaved(goals))} />
           <SummaryRow label="Savings goals" value={String(goals.length)} />
         </View>
 

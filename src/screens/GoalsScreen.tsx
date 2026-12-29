@@ -8,7 +8,7 @@ import {
   borderRadius,
   colors,
   fontSizes,
-  formatCurrency,
+  formatCoins,
   getGoalProgress,
   spacing,
 } from '../utilities';
@@ -39,7 +39,7 @@ export function GoalsScreen() {
 
         <View style={styles.balanceStrip}>
           <Text style={styles.balanceStripText}>Available to save</Text>
-          <Text style={styles.balanceStripAmount}>{formatCurrency(balance)}</Text>
+          <Text style={styles.balanceStripAmount}>{formatCoins(balance)}</Text>
         </View>
 
         <SectionTitle title="Your goals" />
@@ -56,13 +56,13 @@ export function GoalsScreen() {
                   <View style={styles.cardInfo}>
                     <Text style={styles.title}>{goal.title}</Text>
                     <Text style={styles.subtitle}>
-                      {formatCurrency(goal.saved)} of {formatCurrency(goal.target)}
+                      {formatCoins(goal.saved)} of {formatCoins(goal.target)}
                     </Text>
                   </View>
                 </View>
                 <ProgressTrack progress={progress} />
                 <ActionButton
-                  label={complete ? 'Goal reached 🎉' : `Add ${formatCurrency(QUICK_DEPOSIT)}`}
+                  label={complete ? 'Goal reached 🎉' : `Add ${formatCoins(QUICK_DEPOSIT)}`}
                   variant="primary"
                   disabled={complete || balance < QUICK_DEPOSIT}
                   onPress={() => addToGoal(goal.id, QUICK_DEPOSIT)}

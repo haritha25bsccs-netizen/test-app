@@ -8,7 +8,7 @@ import {
   borderRadius,
   colors,
   fontSizes,
-  formatCurrency,
+  formatCoins,
   getRemainingChores,
   spacing,
 } from '../utilities';
@@ -42,7 +42,7 @@ export function ChoresScreen() {
                 <Text style={[styles.title, chore.completed && styles.completedTitle]}>
                   {chore.title}
                 </Text>
-                <Text style={styles.reward}>Earn {formatCurrency(chore.reward)}</Text>
+                <Text style={styles.reward}>Earn {formatCoins(chore.reward)}</Text>
               </View>
               <ActionButton
                 label={chore.completed ? 'Done ✓' : 'Mark done'}

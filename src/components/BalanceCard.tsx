@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { borderRadius, colors, fontSizes, formatCurrency, spacing } from '../utilities';
+import { borderRadius, colors, fontSizes, formatCoins, spacing } from '../utilities';
 
 type BalanceCardProps = {
   balance: number;
@@ -12,10 +12,10 @@ export function BalanceCard({ balance, totalSaved, label = 'Available to spend' 
   return (
     <View style={styles.card}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.amount}>{formatCurrency(balance)}</Text>
+      <Text style={styles.amount}>{formatCoins(balance)}</Text>
       <View style={styles.footer}>
         <View style={styles.pill}>
-          <Text style={styles.pillText}>Saved for goals: {formatCurrency(totalSaved)}</Text>
+          <Text style={styles.pillText}>Saved for goals: {formatCoins(totalSaved)}</Text>
         </View>
       </View>
     </View>

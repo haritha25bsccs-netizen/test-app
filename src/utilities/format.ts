@@ -1,10 +1,12 @@
-export function formatCurrency(amount: number, symbol = '$'): string {
+export const COIN_SYMBOL = '🪙';
+
+export function formatCoins(amount: number): string {
   const sign = amount < 0 ? '-' : '';
-  return `${sign}${symbol}${Math.abs(amount).toFixed(2)}`;
+  return `${sign}${COIN_SYMBOL}${Math.abs(amount).toFixed(2)}`;
 }
 
-export function formatSignedCurrency(amount: number, symbol = '$'): string {
-  return amount >= 0 ? `+${formatCurrency(amount, symbol)}` : formatCurrency(amount, symbol);
+export function formatSignedCoins(amount: number): string {
+  return amount >= 0 ? `+${formatCoins(amount)}` : formatCoins(amount);
 }
 
 export function formatDate(isoDate: string): string {

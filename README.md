@@ -21,10 +21,10 @@ index.ts                # Expo entry point
 app.json                # Expo app configuration
 assets/                 # App icon, adaptive icon, splash, favicon
 src/
-  screens/              # WelcomeScreen, LoginScreen, RegisterScreen, HomeScreen, ChoresScreen, GoalsScreen, ProfileScreen
-  components/           # Reusable UI (PiggyBankIllustration, BalanceCard, AuthField, ActionButton, ProgressTrack, ...)
+  screens/              # Welcome, Login, Register, Home (dashboard), Chores, Goals, Profile, SaveMoney, SpendMoney, Interest, ParentDashboard
+  components/           # Reusable UI (PiggyBankIllustration, DashboardCard, BalanceCard, AuthField, ActionButton, ProgressTrack, ...)
   context/              # AuthProvider, KidFinProvider + hooks and types
-  navigation/           # Auth stack (Welcome -> Login / Register), Main stack, bottom tabs
+  navigation/           # Auth stack (Welcome -> Login / Register), Main stack (dashboard cards), bottom tabs
   utilities/            # Formatting, calculations, validation, theme tokens, AsyncStorage helpers
 ```
 
@@ -39,6 +39,11 @@ component, and navigation style:
 - `spacing` — `xs` through `xxxl`
 - `borderRadius` — `sm` through `xxl` plus `pill`
 - `theme` — combined token object
+
+The Home dashboard shows the child's name, available coins, total earned coins and total savings,
+plus six navigation cards: **Earn Coins** (Chores), **Save Money**, **Spend Money**, **My Goals**,
+**Interest** (5% bonus on new savings) and **Parent Dashboard**. Coin amounts are displayed with
+the 🪙 symbol via `formatCoins` / `formatSignedCoins`.
 
 State is seeded with demo data and kept in memory via `KidFinProvider`; data resets on reload.
 Registration, login and session persistence are handled locally by `AuthProvider` using

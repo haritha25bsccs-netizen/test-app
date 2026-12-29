@@ -13,4 +13,8 @@ export type AuthStackParamList = {
 
 export type MainStackParamList = {
   Main: undefined;
+  SaveMoney: undefined;
+  SpendMoney: undefined;
+  Interest: undefined;
+  ParentDashboard: undefined;
 };

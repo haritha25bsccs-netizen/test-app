@@ -1,5 +1,7 @@
 import type { Goal, Transaction } from '../context/types';
 
+export const SAVINGS_INTEREST_RATE = 0.05;
+
 export function getGoalProgress(goal: Goal): number {
   if (goal.target <= 0) return 0;
   return Math.min(100, Math.max(0, Math.round((goal.saved / goal.target) * 100)));
@@ -17,4 +19,9 @@ export function getTotalEarned(transactions: Transaction[]): number {
 
 export function getRemainingChores(chores: { completed: boolean }[]): number {
   return chores.filter((chore) => !chore.completed).length;
+}
+
+export function calculateInterest(eligibleSavings: number): number {
+  if (eligibleSavings <= 0) return 0;
+  return Math.round(eligibleSavings * SAVINGS_INTEREST_RATE * 100) / 100;
 }

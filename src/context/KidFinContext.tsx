@@ -7,12 +7,21 @@ import {
   type ReactNode,
 } from 'react';
 
-import { daysAgoISO } from '../utilities';
+import {
+  calculateInterest,
+  daysAgoISO,
+  getTotalSaved,
+} from '../utilities';
 import type { KidFinContextValue, Transaction } from './types';
 
 type KidFinState = Pick<
   KidFinContextValue,
-  'balance' | 'chores' | 'goals' | 'transactions'
+  | 'balance'
+  | 'totalInterest'
+  | 'interestClaimedOnSavings'
+  | 'chores'
+  | 'goals'
+  | 'transactions'
 >;
 
 const KidFinContext = createContext<KidFinContextValue | null>(null);
@@ -33,6 +42,8 @@ function makeTransaction(title: string, amount: number): Transaction {
 function createInitialState(): KidFinState {
   return {
     balance: 42.5,
+    totalInterest: 0,
+    interestClaimedOnSavings: 0,
     chores: [
       { id: 'chore-1', title: 'Make the bed', reward: 3, completed: true },
       { id: 'chore-2', title: 'Walk the dog', reward: 5, completed: false },
@@ -60,11 +71,11 @@ export function KidFinProvider({ children }: { children: ReactNode }) {
       if (!chore || chore.completed) return current;
 
       return {
+        ...current,
         balance: round(current.balance + chore.reward),
         chores: current.chores.map((item) =>
           item.id === id ? { ...item, completed: true } : item,
         ),
-        goals: current.goals,
         transactions: [makeTransaction(chore.title, chore.reward), ...current.transactions],
       };
     });
@@ -79,8 +90,8 @@ export function KidFinProvider({ children }: { children: ReactNode }) {
       if (contribution <= 0 || contribution > current.balance) return current;
 
       return {
+        ...current,
         balance: round(current.balance - contribution),
-        chores: current.chores,
         goals: current.goals.map((item) =>
           item.id === id ? { ...item, saved: round(item.saved + contribution) } : item,
         ),
@@ -111,13 +122,61 @@ export function KidFinProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const spendCoins = useCallback(
+    (amount: number, title: string): boolean => {
+      if (!Number.isFinite(amount) || amount <= 0 || amount > state.balance) return false;
+
+      setState((current) => {
+        if (amount > current.balance) return current;
+        return {
+          ...current,
+          balance: round(current.balance - amount),
+          transactions: [makeTransaction(title, -amount), ...current.transactions],
+        };
+      });
+      return true;
+    },
+    [state.balance],
+  );
+
+  const claimInterest = useCallback((): number => {
+    const eligible = Math.max(
+      0,
+      round(getTotalSaved(state.goals) - state.interestClaimedOnSavings),
+    );
+    const interest = calculateInterest(eligible);
+    if (interest <= 0) return 0;
+
+    setState((current) => {
+      const totalSaved = getTotalSaved(current.goals);
+      const currentEligible = Math.max(
+        0,
+        round(totalSaved - current.interestClaimedOnSavings),
+      );
+      const currentInterest = calculateInterest(currentEligible);
+      if (currentInterest <= 0) return current;
+
+      return {
+        ...current,
+        balance: round(current.balance + currentInterest),
+        totalInterest: round(current.totalInterest + currentInterest),
+        interestClaimedOnSavings: totalSaved,
+        transactions: [
+          makeTransaction('Savings interest', currentInterest),
+          ...current.transactions,
+        ],
+      };
+    });
+    return interest;
+  }, [state.goals, state.interestClaimedOnSavings]);
+
   const resetDemoData = useCallback(() => {
     setState(createInitialState());
   }, []);
 
   const value = useMemo<KidFinContextValue>(
-    () => ({ ...state, completeChore, addToGoal, addGoal, resetDemoData }),
-    [state, completeChore, addToGoal, addGoal, resetDemoData],
+    () => ({ ...state, completeChore, addToGoal, addGoal, spendCoins, claimInterest, resetDemoData }),
+    [state, completeChore, addToGoal, addGoal, spendCoins, claimInterest, resetDemoData],
   );
 
   return <KidFinContext.Provider value={value}>{children}</KidFinContext.Provider>;

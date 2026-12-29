@@ -1,5 +1,12 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import {
+  InterestScreen,
+  ParentDashboardScreen,
+  SaveMoneyScreen,
+  SpendMoneyScreen,
+} from '../screens';
+import { colors, fontSizes } from '../utilities';
 import { MainTabs } from './MainTabs';
 import type { MainStackParamList } from './types';
 
@@ -7,11 +14,31 @@ const Stack = createNativeStackNavigator<MainStackParamList>();
 
 export function MainStack() {
   return (
-    <Stack.Navigator initialRouteName="Main">
+    <Stack.Navigator
+      initialRouteName="Main"
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.surface },
+        headerTintColor: colors.primary,
+        headerTitleStyle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
+        headerShadowVisible: false,
+      }}
+    >
+      <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
       <Stack.Screen
-        name="Main"
-        component={MainTabs}
-        options={{ headerShown: false }}
+        name="SaveMoney"
+        component={SaveMoneyScreen}
+        options={{ title: 'Save Money' }}
+      />
+      <Stack.Screen
+        name="SpendMoney"
+        component={SpendMoneyScreen}
+        options={{ title: 'Spend Money' }}
+      />
+      <Stack.Screen name="Interest" component={InterestScreen} options={{ title: 'Interest' }} />
+      <Stack.Screen
+        name="ParentDashboard"
+        component={ParentDashboardScreen}
+        options={{ title: 'Parent Dashboard' }}
       />
     </Stack.Navigator>
   );

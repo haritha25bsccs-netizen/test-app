@@ -22,11 +22,15 @@ export type Transaction = {
 
 export type KidFinContextValue = {
   balance: number;
+  totalInterest: number;
+  interestClaimedOnSavings: number;
   chores: Chore[];
   goals: Goal[];
   transactions: Transaction[];
   completeChore: (id: string) => void;
   addToGoal: (id: string, amount: number) => void;
   addGoal: (title: string, target: number) => void;
+  spendCoins: (amount: number, title: string) => boolean;
+  claimInterest: () => number;
   resetDemoData: () => void;
 };
