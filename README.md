@@ -45,6 +45,10 @@ plus six navigation cards: **Earn Coins** (Chores), **Save Money**, **Spend Mone
 **Interest** (5% bonus on new savings) and **Parent Dashboard**. Coin amounts are displayed with
 the 🪙 symbol via `formatCoins` / `formatSignedCoins`.
 
+Chores appear in colourful cards with title, description and reward coins. Submitting a chore
+sets it to **Pending Approval** and disables further submissions; rewards are credited once a
+parent approves the chore on the **Parent Dashboard**.
+
 State is seeded with demo data and kept in memory via `KidFinProvider`; data resets on reload.
 Registration, login and session persistence are handled locally by `AuthProvider` using
 `@react-native-async-storage/async-storage`. Passwords are salted and hashed with `expo-crypto`

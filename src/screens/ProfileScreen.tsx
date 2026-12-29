@@ -44,7 +44,10 @@ export function ProfileScreen() {
 
         <SectionTitle title="Summary" />
         <View style={styles.card}>
-          <SummaryRow label="Chores completed" value={`${chores.filter((c) => c.completed).length} / ${chores.length}`} />
+          <SummaryRow
+            label="Chores approved"
+            value={`${chores.filter((c) => c.status === 'approved').length} / ${chores.length}`}
+          />
           <SummaryRow label="Total earned" value={formatCoins(getTotalEarned(transactions))} />
           <SummaryRow label="Saved for goals" value={formatCoins(getTotalSaved(goals))} />
           <SummaryRow label="Savings goals" value={String(goals.length)} />

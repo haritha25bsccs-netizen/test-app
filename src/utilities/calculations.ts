@@ -1,4 +1,4 @@
-import type { Goal, Transaction } from '../context/types';
+import type { Chore, Goal, Transaction } from '../context/types';
 
 export const SAVINGS_INTEREST_RATE = 0.05;
 
@@ -17,8 +17,18 @@ export function getTotalEarned(transactions: Transaction[]): number {
     .reduce((sum, transaction) => sum + transaction.amount, 0);
 }
 
-export function getRemainingChores(chores: { completed: boolean }[]): number {
-  return chores.filter((chore) => !chore.completed).length;
+export function getChoreCounts(chores: Chore[]) {
+  return chores.reduce(
+    (counts, chore) => {
+      counts[chore.status] += 1;
+      return counts;
+    },
+    { todo: 0, pending: 0, approved: 0 },
+  );
+}
+
+export function getRemainingChores(chores: Chore[]): number {
+  return getChoreCounts(chores).todo;
 }
 
 export function calculateInterest(eligibleSavings: number): number {

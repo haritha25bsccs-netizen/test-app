@@ -49,29 +49,33 @@ function createInitialState(): KidFinState {
         id: 'chore-1',
         title: 'Cleaning the room',
         description: 'Make the bed, put toys away and clear the floor.',
+        emoji: '🧹',
         reward: 6,
-        completed: false,
+        status: 'todo',
       },
       {
         id: 'chore-2',
         title: 'Watering plants',
         description: 'Give the houseplants a drink and check the soil.',
+        emoji: '🪴',
         reward: 4,
-        completed: false,
+        status: 'todo',
       },
       {
         id: 'chore-3',
         title: 'Arranging books',
         description: 'Put your books back on the shelves in neat order.',
+        emoji: '📚',
         reward: 3,
-        completed: false,
+        status: 'todo',
       },
       {
         id: 'chore-4',
         title: 'Completing homework',
         description: 'Finish your school homework and check your answers.',
+        emoji: '✏️',
         reward: 8,
-        completed: false,
+        status: 'todo',
       },
     ],
     goals: [
@@ -89,21 +93,78 @@ function createInitialState(): KidFinState {
 export function KidFinProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<KidFinState>(createInitialState);
 
-  const completeChore = useCallback((id: string) => {
+  const submitChore = useCallback(
+    (id: string): boolean => {
+      const target = state.chores.find((item) => item.id === id);
+      if (!target || target.status !== 'todo') return false;
+
+      setState((current) => ({
+        ...current,
+        chores: current.chores.map((item) =>
+          item.id === id && item.status === 'todo' ? { ...item, status: 'pending' } : item,
+        ),
+      }));
+      return true;
+    },
+    [state.chores],
+  );
+
+  const submitAllChores = useCallback((): number => {
+    const count = state.chores.filter((item) => item.status === 'todo').length;
+    if (count === 0) return 0;
+
+    setState((current) => ({
+      ...current,
+      chores: current.chores.map((item) =>
+        item.status === 'todo' ? { ...item, status: 'pending' } : item,
+      ),
+    }));
+    return count;
+  }, [state.chores]);
+
+  const approveChore = useCallback(
+    (id: string): boolean => {
+      const target = state.chores.find((item) => item.id === id);
+      if (!target || target.status !== 'pending') return false;
+
+      setState((current) => {
+        const chore = current.chores.find((item) => item.id === id);
+        if (!chore || chore.status !== 'pending') return current;
+
+        return {
+          ...current,
+          balance: round(current.balance + chore.reward),
+          chores: current.chores.map((item) =>
+            item.id === id ? { ...item, status: 'approved' } : item,
+          ),
+          transactions: [makeTransaction(chore.title, chore.reward), ...current.transactions],
+        };
+      });
+      return true;
+    },
+    [state.chores],
+  );
+
+  const approveAllChores = useCallback((): number => {
+    const count = state.chores.filter((item) => item.status === 'pending').length;
+    if (count === 0) return 0;
+
     setState((current) => {
-      const chore = current.chores.find((item) => item.id === id);
-      if (!chore || chore.completed) return current;
+      const pending = current.chores.filter((item) => item.status === 'pending');
+      if (pending.length === 0) return current;
+      const reward = round(pending.reduce((sum, item) => sum + item.reward, 0));
 
       return {
         ...current,
-        balance: round(current.balance + chore.reward),
+        balance: round(current.balance + reward),
         chores: current.chores.map((item) =>
-          item.id === id ? { ...item, completed: true } : item,
+          item.status === 'pending' ? { ...item, status: 'approved' } : item,
         ),
-        transactions: [makeTransaction(chore.title, chore.reward), ...current.transactions],
+        transactions: [makeTransaction(`${pending.length} approved chores`, reward), ...current.transactions],
       };
     });
-  }, []);
+    return count;
+  }, [state.chores]);
 
   const addToGoal = useCallback((id: string, amount: number) => {
     setState((current) => {
@@ -199,8 +260,30 @@ export function KidFinProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<KidFinContextValue>(
-    () => ({ ...state, completeChore, addToGoal, addGoal, spendCoins, claimInterest, resetDemoData }),
-    [state, completeChore, addToGoal, addGoal, spendCoins, claimInterest, resetDemoData],
+    () => ({
+      ...state,
+      submitChore,
+      submitAllChores,
+      approveChore,
+      approveAllChores,
+      addToGoal,
+      addGoal,
+      spendCoins,
+      claimInterest,
+      resetDemoData,
+    }),
+    [
+      state,
+      submitChore,
+      submitAllChores,
+      approveChore,
+      approveAllChores,
+      addToGoal,
+      addGoal,
+      spendCoins,
+      claimInterest,
+      resetDemoData,
+    ],
   );
 
   return <KidFinContext.Provider value={value}>{children}</KidFinContext.Provider>;

@@ -1,9 +1,12 @@
+export type ChoreStatus = 'todo' | 'pending' | 'approved';
+
 export type Chore = {
   id: string;
   title: string;
   description: string;
+  emoji: string;
   reward: number;
-  completed: boolean;
+  status: ChoreStatus;
 };
 
 export type Goal = {
@@ -28,7 +31,10 @@ export type KidFinContextValue = {
   chores: Chore[];
   goals: Goal[];
   transactions: Transaction[];
-  completeChore: (id: string) => void;
+  submitChore: (id: string) => boolean;
+  submitAllChores: () => number;
+  approveChore: (id: string) => boolean;
+  approveAllChores: () => number;
   addToGoal: (id: string, amount: number) => void;
   addGoal: (title: string, target: number) => void;
   spendCoins: (amount: number, title: string) => boolean;
