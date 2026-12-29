@@ -1,4 +1,4 @@
+export { AuthProvider, useAuth } from './AuthContext';
 export { KidFinProvider, useKidFin } from './KidFinContext';
-export { RegistrationProvider, useRegistration } from './RegistrationContext';
+export type { AuthResult, AuthUser, RegisterDetails } from './AuthContext';
 export type { Chore, Goal, KidFinContextValue, Transaction } from './types';
-export type { RegisteredAccount } from './RegistrationContext';

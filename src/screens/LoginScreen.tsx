@@ -4,7 +4,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton, AuthField, ScreenHeader } from '../components';
-import type { RootStackParamList } from '../navigation/types';
+import { useAuth } from '../context';
+import type { AuthStackParamList } from '../navigation/types';
 import {
   borderRadius,
   colors,
@@ -14,22 +15,33 @@ import {
   type LoginErrors,
 } from '../utilities';
 
-type LoginScreenProps = NativeStackScreenProps<RootStackParamList, 'Login'>;
+type LoginScreenProps = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
-export function LoginScreen({ navigation }: LoginScreenProps) {
-  const [email, setEmail] = useState('');
+export function LoginScreen({ navigation, route }: LoginScreenProps) {
+  const { login } = useAuth();
+  const [email, setEmail] = useState(route.params?.email ?? '');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<LoginErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     const nextErrors = validateLoginDetails(email, password);
     setErrors(nextErrors);
     if (nextErrors.email || nextErrors.password) return;
 
-    navigation.navigate('Main');
+    setSubmitting(true);
+    const result = await login(email, password);
+    setSubmitting(false);
+
+    if (!result.ok) {
+      setFormError(result.error);
+      return;
+    }
+    // Auth state switches navigation to the main app automatically.
   };
 
-  const hasErrors = Boolean(errors.email || errors.password);
+  const hasFieldErrors = Boolean(errors.email || errors.password);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -50,6 +62,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
             onChangeText={(value) => {
               setEmail(value);
               if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
+              setFormError(null);
             }}
             placeholder="alex@kidfin.app"
             keyboardType="email-address"
@@ -62,6 +75,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
             onChangeText={(value) => {
               setPassword(value);
               if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
+              setFormError(null);
             }}
             placeholder="Enter your password"
             secureTextEntry
@@ -70,15 +84,23 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
             error={errors.password}
           />
 
-          {hasErrors ? (
+          {formError ? (
+            <Text style={styles.summaryError} accessibilityRole="alert">
+              {formError}
+            </Text>
+          ) : hasFieldErrors ? (
             <Text style={styles.summaryError} accessibilityRole="alert">
               Please fix the highlighted fields to log in.
             </Text>
           ) : (
-            <Text style={styles.hint}>Demo mode: any valid email and 6+ character password works.</Text>
+            <Text style={styles.hint}>Use the email and password you registered with.</Text>
           )}
 
-          <ActionButton label="Log In" onPress={handleLogin} />
+          <ActionButton
+            label={submitting ? 'Logging in...' : 'Log In'}
+            onPress={handleLogin}
+            disabled={submitting}
+          />
         </View>
 
         <Pressable onPress={() => navigation.navigate('Register')} style={styles.link}>

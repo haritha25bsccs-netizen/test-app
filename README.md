@@ -23,9 +23,9 @@ assets/                 # App icon, adaptive icon, splash, favicon
 src/
   screens/              # WelcomeScreen, LoginScreen, RegisterScreen, HomeScreen, ChoresScreen, GoalsScreen, ProfileScreen
   components/           # Reusable UI (PiggyBankIllustration, BalanceCard, AuthField, ActionButton, ProgressTrack, ...)
-  context/              # KidFinProvider, RegistrationProvider + hooks and types
-  navigation/           # Root stack (Welcome -> Login / Register -> Main tabs) and route types
-  utilities/            # Formatting, calculations, validation, and theme tokens
+  context/              # AuthProvider, KidFinProvider + hooks and types
+  navigation/           # Auth stack (Welcome -> Login / Register), Main stack, bottom tabs
+  utilities/            # Formatting, calculations, validation, theme tokens, AsyncStorage helpers
 ```
 
 ## Theme
@@ -41,6 +41,8 @@ component, and navigation style:
 - `theme` — combined token object
 
 State is seeded with demo data and kept in memory via `KidFinProvider`; data resets on reload.
-Registered accounts are tracked in memory via `RegistrationProvider` (email duplicates are
-prevented within a session; no backend or plaintext password storage is used).
+Registration, login and session persistence are handled locally by `AuthProvider` using
+`@react-native-async-storage/async-storage`. Passwords are salted and hashed with `expo-crypto`
+before storage (no plaintext passwords, no backend). The active session survives app restarts;
+use **Log Out** on the Profile tab to clear it.
 `Common-Template/` is an existing submodule and is left untouched.

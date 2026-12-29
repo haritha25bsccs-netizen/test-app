@@ -3,10 +3,10 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton, PiggyBankIllustration } from '../components';
-import type { RootStackParamList } from '../navigation/types';
+import type { AuthStackParamList } from '../navigation/types';
 import { borderRadius, colors, fontSizes, spacing } from '../utilities';
 
-type WelcomeScreenProps = NativeStackScreenProps<RootStackParamList, 'Welcome'>;
+type WelcomeScreenProps = NativeStackScreenProps<AuthStackParamList, 'Welcome'>;
 
 const badges = [
   { emoji: '💜', label: 'Save', background: colors.primaryLight },

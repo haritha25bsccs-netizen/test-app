@@ -1,9 +1,10 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton, ScreenHeader, SectionTitle } from '../components';
-import { useKidFin } from '../context';
+import { useAuth, useKidFin } from '../context';
 import {
   borderRadius,
   colors,
@@ -15,7 +16,15 @@ import {
 } from '../utilities';
 
 export function ProfileScreen() {
+  const { user, logout } = useAuth();
   const { balance, chores, goals, transactions, resetDemoData } = useKidFin();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    await logout();
+    setLoggingOut(false);
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -27,7 +36,7 @@ export function ProfileScreen() {
             <MaterialCommunityIcons name="account-child" size={34} color={colors.primary} />
           </View>
           <View style={styles.avatarInfo}>
-            <Text style={styles.name}>Alex</Text>
+            <Text style={styles.name}>{user?.childName ?? 'KidFin explorer'}</Text>
             <Text style={styles.role}>Junior saver</Text>
           </View>
           <Text style={styles.balance}>{formatCurrency(balance)}</Text>
@@ -39,6 +48,18 @@ export function ProfileScreen() {
           <SummaryRow label="Total earned" value={formatCurrency(getTotalEarned(transactions))} />
           <SummaryRow label="Saved for goals" value={formatCurrency(getTotalSaved(goals))} />
           <SummaryRow label="Savings goals" value={String(goals.length)} />
+        </View>
+
+        <SectionTitle title="Account" />
+        <View style={styles.card}>
+          <SummaryRow label="Child" value={user?.childName ?? '—'} />
+          <SummaryRow label="Parent" value={user?.parentName ?? '—'} />
+          <SummaryRow label="Email" value={user?.email ?? '—'} />
+          <ActionButton
+            label={loggingOut ? 'Logging out...' : 'Log Out'}
+            onPress={handleLogout}
+            disabled={loggingOut}
+          />
         </View>
 
         <SectionTitle title="Demo data" />
@@ -58,7 +79,9 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue}>{value}</Text>
+      <Text style={styles.rowValue} numberOfLines={1}>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -122,6 +145,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.sm,
   },
   rowLabel: {
     color: colors.muted,
@@ -131,6 +155,8 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: fontSizes.md,
     fontWeight: '800',
+    flexShrink: 1,
+    textAlign: 'right',
   },
   note: {
     color: colors.muted,

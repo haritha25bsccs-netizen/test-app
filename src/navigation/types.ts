@@ -5,9 +5,12 @@ export type RootTabParamList = {
   Profile: undefined;
 };
 
-export type RootStackParamList = {
+export type AuthStackParamList = {
   Welcome: undefined;
-  Login: undefined;
+  Login: { email?: string } | undefined;
   Register: undefined;
+};
+
+export type MainStackParamList = {
   Main: undefined;
 };

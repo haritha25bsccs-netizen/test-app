@@ -1,3 +1,5 @@
 export { AppNavigator } from './AppNavigator';
+export { AuthStack } from './AuthStack';
+export { MainStack } from './MainStack';
 export { MainTabs } from './MainTabs';
-export type { RootStackParamList, RootTabParamList } from './types';
+export type { AuthStackParamList, MainStackParamList, RootTabParamList } from './types';

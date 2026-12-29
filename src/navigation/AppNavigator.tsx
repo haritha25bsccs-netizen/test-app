@@ -1,12 +1,10 @@
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { DefaultTheme, NavigationContainer, type Theme } from '@react-navigation/native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { LoginScreen, RegisterScreen, WelcomeScreen } from '../screens';
-import { theme } from '../utilities';
-import { MainTabs } from './MainTabs';
-import type { RootStackParamList } from './types';
-
-const Stack = createNativeStackNavigator<RootStackParamList>();
+import { useAuth } from '../context';
+import { colors, fontSizes, spacing, theme } from '../utilities';
+import { AuthStack } from './AuthStack';
+import { MainStack } from './MainStack';
 
 const navigationTheme: Theme = {
   ...DefaultTheme,
@@ -21,38 +19,35 @@ const navigationTheme: Theme = {
 };
 
 export function AppNavigator() {
+  const { user, isLoading } = useAuth();
+
   return (
     <NavigationContainer theme={navigationTheme}>
-      <Stack.Navigator
-        initialRouteName="Welcome"
-        screenOptions={{
-          headerStyle: { backgroundColor: theme.colors.surface },
-          headerTintColor: theme.colors.primary,
-          headerTitleStyle: { color: theme.colors.text, fontWeight: '800' },
-          headerShadowVisible: false,
-        }}
-      >
-        <Stack.Screen
-          name="Welcome"
-          component={WelcomeScreen}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="Login"
-          component={LoginScreen}
-          options={{ title: 'Log In' }}
-        />
-        <Stack.Screen
-          name="Register"
-          component={RegisterScreen}
-          options={{ title: 'Create Account' }}
-        />
-        <Stack.Screen
-          name="Main"
-          component={MainTabs}
-          options={{ headerShown: false }}
-        />
-      </Stack.Navigator>
+      {isLoading ? (
+        <View style={styles.loading}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Loading KidFin...</Text>
+        </View>
+      ) : user ? (
+        <MainStack />
+      ) : (
+        <AuthStack />
+      )}
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+  },
+  loadingText: {
+    color: colors.text,
+    fontSize: fontSizes.lg,
+    fontWeight: '700',
+  },
+});

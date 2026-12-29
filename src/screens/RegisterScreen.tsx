@@ -4,21 +4,22 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton, AuthField, ScreenHeader } from '../components';
-import { useRegistration } from '../context';
-import type { RootStackParamList } from '../navigation/types';
+import { useAuth } from '../context';
+import type { AuthStackParamList } from '../navigation/types';
 import {
   borderRadius,
   colors,
   fontSizes,
+  normalizeEmail,
   spacing,
   validateRegistrationDetails,
   type RegistrationErrors,
 } from '../utilities';
 
-type RegisterScreenProps = NativeStackScreenProps<RootStackParamList, 'Register'>;
+type RegisterScreenProps = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
 export function RegisterScreen({ navigation }: RegisterScreenProps) {
-  const { register } = useRegistration();
+  const { register } = useAuth();
   const [childName, setChildName] = useState('');
   const [parentName, setParentName] = useState('');
   const [email, setEmail] = useState('');
@@ -27,13 +28,15 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [successName, setSuccessName] = useState<string | null>(null);
+  const [registeredEmail, setRegisteredEmail] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const clearError = (field: keyof RegistrationErrors) => {
     setErrors((current) => ({ ...current, [field]: undefined }));
     setFormError(null);
   };
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     const nextErrors = validateRegistrationDetails({
       childName,
       parentName,
@@ -48,7 +51,10 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
       return;
     }
 
-    const result = register({ childName, parentName, email });
+    setSubmitting(true);
+    const result = await register({ childName, parentName, email, password });
+    setSubmitting(false);
+
     if (!result.ok) {
       setErrors({ email: result.error });
       setFormError(result.error);
@@ -57,6 +63,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
 
     setErrors({});
     setFormError(null);
+    setRegisteredEmail(normalizeEmail(email));
     setSuccessName(childName.trim());
   };
 
@@ -77,12 +84,13 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
             <Text style={styles.successEmoji}>🎉</Text>
             <Text style={styles.successTitle}>Welcome to KidFin, {successName}!</Text>
             <Text style={styles.successBody}>
-              Your account is ready. You can now explore chores, goals and rewards.
+              Your account is saved on this device. Log in to start exploring chores, goals
+              and rewards.
             </Text>
             <ActionButton
-              label="Continue to KidFin"
+              label="Go to Log In"
               variant="success"
-              onPress={() => navigation.navigate('Main')}
+              onPress={() => navigation.navigate('Login', { email: registeredEmail })}
             />
           </View>
         ) : (
@@ -154,9 +162,10 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
               ) : null}
 
               <ActionButton
-                label="Create Account"
+                label={submitting ? 'Creating account...' : 'Create Account'}
                 variant="success"
                 onPress={handleRegister}
+                disabled={submitting}
               />
             </View>
 

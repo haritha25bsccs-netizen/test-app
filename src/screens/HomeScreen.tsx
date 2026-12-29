@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActivityRow, BalanceCard, ScreenHeader, SectionTitle } from '../components';
-import { useKidFin } from '../context';
+import { useAuth, useKidFin } from '../context';
 import {
   borderRadius,
   colors,
@@ -18,6 +18,7 @@ const statAccents = [colors.accentLight, colors.warningLight, colors.successLigh
 const statInks = [colors.accentDark, colors.warningDark, colors.successDark];
 
 export function HomeScreen() {
+  const { user } = useAuth();
   const { balance, chores, goals, transactions } = useKidFin();
   const choresLeft = getRemainingChores(chores);
   const totalSaved = getTotalSaved(goals);
@@ -32,7 +33,7 @@ export function HomeScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <ScreenHeader title="Hi, Alex 👋" subtitle="Your money at a glance" />
+        <ScreenHeader title={`Hi, ${user?.childName ?? 'friend'} 👋`} subtitle="Your money at a glance" />
         <BalanceCard balance={balance} totalSaved={totalSaved} />
 
         <View style={styles.stats}>
