@@ -41,7 +41,7 @@ export function ChoresScreen() {
     const submitted = submitChore(id);
     setNotice(
       submitted
-        ? `${title} is now Pending Approval. Your parent can approve it on the Parent Dashboard.`
+        ? `${title} is now Pending Approval. Your parent can review it on the Parent Approval screen.`
         : 'That chore has already been submitted.',
     );
   };

@@ -1,9 +1,16 @@
-import { useState } from 'react';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ActionButton, ActivityRow, ProgressTrack, ScreenHeader, SectionTitle } from '../components';
+import {
+  ActionButton,
+  ActivityRow,
+  ProgressTrack,
+  ScreenHeader,
+  SectionTitle,
+} from '../components';
 import { useAuth, useKidFin } from '../context';
+import type { MainStackParamList } from '../navigation/types';
 import {
   borderRadius,
   colors,
@@ -17,14 +24,12 @@ import {
 } from '../utilities';
 
 export function ParentDashboardScreen() {
+  const navigation = useNavigation<NavigationProp<MainStackParamList>>();
   const { user } = useAuth();
-  const { balance, chores, goals, transactions, totalInterest, approveChore, approveAllChores } =
-    useKidFin();
-  const [notice, setNotice] = useState<string | null>(null);
+  const { balance, chores, goals, transactions, totalInterest } = useKidFin();
   const totalSaved = getTotalSaved(goals);
   const totalEarned = getTotalEarned(transactions);
   const counts = getChoreCounts(chores);
-  const pendingChores = chores.filter((chore) => chore.status === 'pending');
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -72,46 +77,11 @@ export function ParentDashboardScreen() {
           </View>
         </View>
 
-        {pendingChores.length > 0 ? (
-          <View style={[styles.card, styles.pendingCard]}>
-            <Text style={styles.pendingTitle}>Waiting for your approval</Text>
-            {pendingChores.map((chore) => (
-              <View key={chore.id} style={styles.pendingRow}>
-                <Text style={styles.rowLabel}>
-                  {chore.emoji} {chore.title}
-                </Text>
-                <Text style={styles.rowValue}>{formatCoins(chore.reward)}</Text>
-                <ActionButton
-                  label="Approve"
-                  variant="success"
-                  onPress={() => {
-                    const ok = approveChore(chore.id);
-                    setNotice(
-                      ok
-                        ? `${chore.title} approved — ${formatCoins(chore.reward)} added.`
-                        : 'This chore was already approved.',
-                    );
-                  }}
-                />
-              </View>
-            ))}
-            <ActionButton
-              label="Approve All Pending"
-              onPress={() => {
-                const total = approveAllChores();
-                setNotice(total > 0 ? `${total} chore(s) approved.` : 'Nothing pending.');
-              }}
-            />
-          </View>
-        ) : null}
-
-        {notice ? (
-          <View style={styles.notice}>
-            <Text style={styles.noticeText} accessibilityRole="alert">
-              {notice}
-            </Text>
-          </View>
-        ) : null}
+        <ActionButton
+          label={`Review Completed Chores (${counts.pending})`}
+          variant="warning"
+          onPress={() => navigation.navigate('ParentApproval')}
+        />
 
         <SectionTitle title="Savings goals" />
         <View style={styles.card}>
@@ -239,34 +209,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: fontSizes.md,
     fontWeight: '800',
-  },
-  pendingCard: {
-    backgroundColor: colors.warningLight,
-    borderColor: colors.warning,
-    gap: spacing.md,
-  },
-  pendingTitle: {
-    color: colors.warningDark,
-    fontSize: fontSizes.lg,
-    fontWeight: '800',
-  },
-  pendingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  notice: {
-    backgroundColor: colors.successLight,
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.success,
-  },
-  noticeText: {
-    color: colors.successDark,
-    fontSize: fontSizes.md,
-    fontWeight: '700',
   },
   goalBlock: {
     gap: spacing.sm,

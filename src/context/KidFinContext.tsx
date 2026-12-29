@@ -166,6 +166,35 @@ export function KidFinProvider({ children }: { children: ReactNode }) {
     return count;
   }, [state.chores]);
 
+  const rejectChore = useCallback(
+    (id: string): boolean => {
+      const target = state.chores.find((item) => item.id === id);
+      if (!target || target.status !== 'pending') return false;
+
+      setState((current) => ({
+        ...current,
+        chores: current.chores.map((item) =>
+          item.id === id && item.status === 'pending' ? { ...item, status: 'todo' } : item,
+        ),
+      }));
+      return true;
+    },
+    [state.chores],
+  );
+
+  const rejectAllChores = useCallback((): number => {
+    const count = state.chores.filter((item) => item.status === 'pending').length;
+    if (count === 0) return 0;
+
+    setState((current) => ({
+      ...current,
+      chores: current.chores.map((item) =>
+        item.status === 'pending' ? { ...item, status: 'todo' } : item,
+      ),
+    }));
+    return count;
+  }, [state.chores]);
+
   const addToGoal = useCallback((id: string, amount: number) => {
     setState((current) => {
       const goal = current.goals.find((item) => item.id === id);
@@ -266,6 +295,8 @@ export function KidFinProvider({ children }: { children: ReactNode }) {
       submitAllChores,
       approveChore,
       approveAllChores,
+      rejectChore,
+      rejectAllChores,
       addToGoal,
       addGoal,
       spendCoins,
@@ -278,6 +309,8 @@ export function KidFinProvider({ children }: { children: ReactNode }) {
       submitAllChores,
       approveChore,
       approveAllChores,
+      rejectChore,
+      rejectAllChores,
       addToGoal,
       addGoal,
       spendCoins,

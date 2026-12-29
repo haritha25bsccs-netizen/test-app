@@ -17,4 +17,5 @@ export type MainStackParamList = {
   SpendMoney: undefined;
   Interest: undefined;
   ParentDashboard: undefined;
+  ParentApproval: undefined;
 };

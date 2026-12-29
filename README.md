@@ -21,7 +21,7 @@ index.ts                # Expo entry point
 app.json                # Expo app configuration
 assets/                 # App icon, adaptive icon, splash, favicon
 src/
-  screens/              # Welcome, Login, Register, Home (dashboard), Chores, Goals, Profile, SaveMoney, SpendMoney, Interest, ParentDashboard
+  screens/              # Welcome, Login, Register, Home (dashboard), Chores, Goals, Profile, SaveMoney, SpendMoney, Interest, ParentDashboard, ParentApproval
   components/           # Reusable UI (PiggyBankIllustration, DashboardCard, BalanceCard, AuthField, ActionButton, ProgressTrack, ...)
   context/              # AuthProvider, KidFinProvider + hooks and types
   navigation/           # Auth stack (Welcome -> Login / Register), Main stack (dashboard cards), bottom tabs
@@ -46,8 +46,10 @@ plus six navigation cards: **Earn Coins** (Chores), **Save Money**, **Spend Mone
 the 🪙 symbol via `formatCoins` / `formatSignedCoins`.
 
 Chores appear in colourful cards with title, description and reward coins. Submitting a chore
-sets it to **Pending Approval** and disables further submissions; rewards are credited once a
-parent approves the chore on the **Parent Dashboard**.
+sets it to **Pending Approval** and disables further submissions. The **Parent Approval** screen
+(reached from the Parent Dashboard) lists submitted chores with **Approve** and **Reject** buttons;
+approval credits the reward to the child's available coins exactly once and immediately updates
+the chore status, while rejection returns the chore to **To Do**.
 
 State is seeded with demo data and kept in memory via `KidFinProvider`; data resets on reload.
 Registration, login and session persistence are handled locally by `AuthProvider` using

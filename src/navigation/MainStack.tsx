@@ -2,6 +2,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import {
   InterestScreen,
+  ParentApprovalScreen,
   ParentDashboardScreen,
   SaveMoneyScreen,
   SpendMoneyScreen,
@@ -39,6 +40,11 @@ export function MainStack() {
         name="ParentDashboard"
         component={ParentDashboardScreen}
         options={{ title: 'Parent Dashboard' }}
+      />
+      <Stack.Screen
+        name="ParentApproval"
+        component={ParentApprovalScreen}
+        options={{ title: 'Parent Approval' }}
       />
     </Stack.Navigator>
   );

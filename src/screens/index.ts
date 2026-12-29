@@ -3,6 +3,7 @@ export { GoalsScreen } from './GoalsScreen';
 export { HomeScreen } from './HomeScreen';
 export { InterestScreen } from './InterestScreen';
 export { LoginScreen } from './LoginScreen';
+export { ParentApprovalScreen } from './ParentApprovalScreen';
 export { ParentDashboardScreen } from './ParentDashboardScreen';
 export { ProfileScreen } from './ProfileScreen';
 export { RegisterScreen } from './RegisterScreen';
