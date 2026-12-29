@@ -45,10 +45,34 @@ function createInitialState(): KidFinState {
     totalInterest: 0,
     interestClaimedOnSavings: 0,
     chores: [
-      { id: 'chore-1', title: 'Make the bed', reward: 3, completed: true },
-      { id: 'chore-2', title: 'Walk the dog', reward: 5, completed: false },
-      { id: 'chore-3', title: 'Sort the recycling', reward: 4, completed: false },
-      { id: 'chore-4', title: 'Practice piano', reward: 6, completed: false },
+      {
+        id: 'chore-1',
+        title: 'Cleaning the room',
+        description: 'Make the bed, put toys away and clear the floor.',
+        reward: 6,
+        completed: false,
+      },
+      {
+        id: 'chore-2',
+        title: 'Watering plants',
+        description: 'Give the houseplants a drink and check the soil.',
+        reward: 4,
+        completed: false,
+      },
+      {
+        id: 'chore-3',
+        title: 'Arranging books',
+        description: 'Put your books back on the shelves in neat order.',
+        reward: 3,
+        completed: false,
+      },
+      {
+        id: 'chore-4',
+        title: 'Completing homework',
+        description: 'Finish your school homework and check your answers.',
+        reward: 8,
+        completed: false,
+      },
     ],
     goals: [
       { id: 'goal-1', title: 'New bike', emoji: '🚲', target: 150, saved: 65 },
@@ -56,7 +80,7 @@ function createInitialState(): KidFinState {
     ],
     transactions: [
       makeTransaction('Weekly allowance', 10),
-      { id: 'tx-2', title: 'Make the bed', amount: 3, date: daysAgoISO(1) },
+      { id: 'tx-2', title: 'Weekly chore bonus', amount: 3, date: daysAgoISO(1) },
       { id: 'tx-3', title: 'Saved for New bike', amount: -10, date: daysAgoISO(2) },
     ],
   };

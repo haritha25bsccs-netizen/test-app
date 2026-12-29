@@ -42,6 +42,7 @@ export function ChoresScreen() {
                 <Text style={[styles.title, chore.completed && styles.completedTitle]}>
                   {chore.title}
                 </Text>
+                <Text style={styles.description}>{chore.description}</Text>
                 <Text style={styles.reward}>Earn {formatCoins(chore.reward)}</Text>
               </View>
               <ActionButton
@@ -114,6 +115,11 @@ const styles = StyleSheet.create({
   completedTitle: {
     textDecorationLine: 'line-through',
     color: colors.muted,
+  },
+  description: {
+    color: colors.muted,
+    fontSize: fontSizes.sm,
+    lineHeight: 18,
   },
   reward: {
     color: colors.successDark,

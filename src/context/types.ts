@@ -1,6 +1,7 @@
 export type Chore = {
   id: string;
   title: string;
+  description: string;
   reward: number;
   completed: boolean;
 };
