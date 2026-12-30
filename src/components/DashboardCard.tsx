@@ -11,6 +11,7 @@ type DashboardCardProps = {
   subtitle: string;
   icon: IconName;
   accent: string;
+  iconColor?: string;
   onPress: () => void;
 };
 
@@ -19,21 +20,27 @@ export function DashboardCard({
   subtitle,
   icon,
   accent,
+  iconColor = colors.primaryDark,
   onPress,
 }: DashboardCardProps) {
   return (
     <Pressable
       onPress={onPress}
+      hitSlop={2}
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={`${title}: ${subtitle}`}
+      android_ripple={{ color: 'rgba(124, 58, 237, 0.12)' }}
       style={({ pressed }) => [
         styles.card,
-        { backgroundColor: colors.surface },
+        { backgroundColor: colors.surface, borderColor: colors.border },
         pressed && styles.pressed,
       ]}
     >
-      <View style={[styles.iconWrap, { backgroundColor: accent }]}>
-        <MaterialCommunityIcons name={icon} size={24} color={colors.text} />
+      <View style={styles.cardTop}>
+        <View style={[styles.iconWrap, { backgroundColor: accent }]}>
+          <MaterialCommunityIcons name={icon} size={26} color={iconColor} />
+        </View>
+        <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
       </View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.subtitle}>{subtitle}</Text>
@@ -44,19 +51,31 @@ export function DashboardCard({
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    borderRadius: borderRadius.lg,
+    minWidth: 145,
+    maxWidth: 260,
+    borderRadius: borderRadius.xl,
     padding: spacing.lg,
     gap: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
+    shadowColor: colors.primaryDark,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.82,
+    transform: [{ scale: 0.98 }],
   },
   iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: borderRadius.md,
+    width: 48,
+    height: 48,
+    borderRadius: borderRadius.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },

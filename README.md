@@ -22,10 +22,10 @@ app.json                # Expo app configuration
 assets/                 # App icon, adaptive icon, splash, favicon
 src/
   screens/              # Welcome, Login, Register, Home, Chores, Goals, Profile, SaveMoney, SpendMoney, Interest, ParentDashboard, ParentApproval, SavingsMatching, History, FinancialSummary
-  components/           # Reusable UI (PiggyBankIllustration, DashboardCard, BalanceCard, AuthField, ActionButton, ProgressTrack, ...)
+  components/           # Reusable UI (ScreenContainer, PiggyBankIllustration, DashboardCard, BalanceCard, StatCard, AuthField, FormField, ActionButton, ConfirmDialog, FeedbackBanner, EmptyState, LoadingView, ProgressTrack, ...)
   context/              # AuthProvider, shared MoneyProvider (MoneyContext) + hooks and types
   navigation/           # Auth stack (Welcome -> Login / Register), Main stack (dashboard cards), bottom tabs
-  utilities/            # Formatting, calculations, validation, theme tokens, AsyncStorage helpers
+  utilities/            # Formatting, calculations, validation, theme/responsive tokens, AsyncStorage helpers
 ```
 
 ## Theme
@@ -39,6 +39,13 @@ component, and navigation style:
 - `spacing` — `xs` through `xxxl`
 - `borderRadius` — `sm` through `xxl` plus `pill`
 - `theme` — combined token object
+
+Every screen uses `ScreenContainer` for safe-area and keyboard-safe responsive scrolling,
+`useResponsive` for phone/tablet-width layouts, colourful icon cards (`DashboardCard`, `StatCard`,
+`ActionButton`, `FormField`, `AuthField`), loading indicators (`LoadingView` during data hydration
+and submissions), inline confirmations/errors (`FeedbackBanner`, `ConfirmDialog`), and friendly
+empty states (`EmptyState`). Buttons and inputs use large touch targets, Android ripple feedback,
+and iOS-appropriate keyboard/text content types.
 
 The Home dashboard shows the child's name, available coins, total earned coins, total savings and
 virtual interest, plus navigation cards: **Earn Coins** (Chores), **Save Money**, **Spend Money**,

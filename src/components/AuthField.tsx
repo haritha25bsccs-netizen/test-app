@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import {
   Pressable,
@@ -7,9 +8,13 @@ import {
   TextInput,
   View,
   type KeyboardTypeOptions,
+  type ReturnKeyTypeOptions,
+  type TextContentType,
 } from 'react-native';
 
 import { borderRadius, colors, fontSizes, spacing } from '../utilities';
+
+type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 type AuthFieldProps = {
   label: string;
@@ -19,8 +24,12 @@ type AuthFieldProps = {
   secureTextEntry?: boolean;
   showPasswordToggle?: boolean;
   error?: string;
+  icon?: IconName;
   keyboardType?: KeyboardTypeOptions;
+  returnKeyType?: ReturnKeyTypeOptions;
+  textContentType?: TextContentType;
   autoCapitalize?: 'none' | 'words' | 'sentences' | 'characters';
+  onSubmitEditing?: () => void;
 };
 
 export function AuthField({
@@ -31,8 +40,12 @@ export function AuthField({
   secureTextEntry = false,
   showPasswordToggle = false,
   error,
+  icon,
   keyboardType = 'default',
+  returnKeyType,
+  textContentType,
   autoCapitalize,
+  onSubmitEditing,
 }: AuthFieldProps) {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const isSecure = secureTextEntry && !passwordVisible;
@@ -43,6 +56,14 @@ export function AuthField({
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.inputRow, error && styles.inputRowError]}>
+        {icon ? (
+          <MaterialCommunityIcons
+            name={icon}
+            size={20}
+            color={error ? colors.negative : colors.primary}
+            style={styles.leadingIcon}
+          />
+        ) : null}
         <TextInput
           style={styles.input}
           value={value}
@@ -51,8 +72,13 @@ export function AuthField({
           placeholderTextColor={colors.muted}
           secureTextEntry={isSecure}
           keyboardType={keyboardType}
+          returnKeyType={returnKeyType}
+          textContentType={textContentType}
+          autoCorrect={keyboardType !== 'email-address'}
+          spellCheck={keyboardType === 'default'}
           autoCapitalize={resolvedAutoCapitalize}
           accessibilityLabel={label}
+          onSubmitEditing={onSubmitEditing}
         />
         {secureTextEntry && showPasswordToggle ? (
           <Pressable
@@ -70,7 +96,11 @@ export function AuthField({
           </Pressable>
         ) : null}
       </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -87,20 +117,23 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 48,
+    minHeight: 50,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.lg,
     paddingHorizontal: spacing.md,
   },
   inputRowError: {
     borderColor: colors.negative,
-    backgroundColor: colors.warningLight,
+    backgroundColor: colors.negativeLight,
+  },
+  leadingIcon: {
+    marginRight: spacing.sm,
   },
   input: {
     flex: 1,
-    minHeight: 46,
+    minHeight: 48,
     color: colors.text,
     fontSize: fontSizes.md,
   },

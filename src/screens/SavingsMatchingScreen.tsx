@@ -1,11 +1,21 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ActionButton, ProgressTrack, ScreenHeader, SectionTitle } from '../components';
+import {
+  ActionButton,
+  ConfirmDialog,
+  EmptyState,
+  FeedbackBanner,
+  FormField,
+  LoadingView,
+  ProgressTrack,
+  ScreenContainer,
+  ScreenHeader,
+  SectionTitle,
+} from '../components';
 import { useAuth, useKidFin } from '../context';
 import {
-  borderRadius,
   colors,
   fontSizes,
   formatCoins,
@@ -15,6 +25,12 @@ import {
 } from '../utilities';
 
 const QUICK_AMOUNTS = [2, 5, 10];
+const goalTints = [
+  { background: colors.primaryLight, border: colors.primary, badge: colors.accentLight },
+  { background: colors.successLight, border: colors.success, badge: colors.warningLight },
+  { background: colors.accentLight, border: colors.accent, badge: colors.primaryLight },
+  { background: colors.warningLight, border: colors.warning, badge: colors.successLight },
+] as const;
 
 function roundCoins(amount: number): number {
   return Math.round((amount + Number.EPSILON) * 100) / 100;
@@ -22,12 +38,16 @@ function roundCoins(amount: number): number {
 
 export function SavingsMatchingScreen() {
   const { user } = useAuth();
-  const { balance, goals, addParentMatch, transactions } = useKidFin();
+  const { balance, goals, addParentMatch, transactions, isLoading } = useKidFin();
   const [selectedGoalId, setSelectedGoalId] = useState<string | null>(goals[0]?.id ?? null);
   const [amount, setAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [pendingConfirm, setPendingConfirm] = useState<{ goalId: string; amount: number; goalTitle: string } | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    goalId: string;
+    amount: number;
+    goalTitle: string;
+  } | null>(null);
 
   const totalSaved = getTotalSaved(goals);
   const selectedGoal = goals.find((goal) => goal.id === selectedGoalId) ?? null;
@@ -37,16 +57,20 @@ export function SavingsMatchingScreen() {
     if (!goal) return { error: 'Choose a savings goal first.' };
     const trimmed = raw.trim();
     if (!trimmed) return { error: 'Enter a virtual matching amount.' };
-    if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return { error: 'Enter a valid amount (numbers only, up to 2 decimals).' };
+    if (!/^\d+(\.\d{1,2})?$/.test(trimmed))
+      return { error: 'Enter a valid amount (numbers only, up to 2 decimals).' };
     const value = roundCoins(Number(trimmed));
     if (!Number.isFinite(value) || value <= 0) return { error: 'Enter an amount greater than 0.' };
     const remaining = roundCoins(goal.target - goal.saved);
-    if (value > remaining) return { error: 'Only ' + formatCoins(remaining) + ' is left to reach ' + goal.title + '.' };
-    if (value > balance) return { error: 'Only ' + formatCoins(balance) + ' available. Matching cannot create extra coins.' };
-    const matchKey = 'parent-match:' + goalId + ':' + value.toFixed(2);
+    if (value > remaining)
+      return { error: `Only ${formatCoins(remaining)} is left to reach ${goal.title}.` };
+    if (value > balance)
+      return { error: `Only ${formatCoins(balance)} available. Matching cannot create extra coins.` };
+    const matchKey = `parent-match:${goalId}:${value.toFixed(2)}`;
     if (transactions.some((item) => item.id === matchKey)) {
-      const g = goals.find((item) => item.id === goalId);
-      return { error: 'A ' + formatCoins(value) + ' match for ' + (g?.title ?? 'this goal') + ' was already added. Choose a different amount.' };
+      return {
+        error: `A ${formatCoins(value)} match for ${goal.title} was already added. Choose a different amount.`,
+      };
     }
     return { amount: value };
   };
@@ -65,7 +89,11 @@ export function SavingsMatchingScreen() {
     }
     setError(null);
     setMessage(null);
-    setPendingConfirm({ goalId: selectedGoal.id, amount: result.amount, goalTitle: selectedGoal.title });
+    setPendingConfirm({
+      goalId: selectedGoal.id,
+      amount: result.amount,
+      goalTitle: selectedGoal.title,
+    });
   };
 
   const handleConfirm = () => {
@@ -78,76 +106,118 @@ export function SavingsMatchingScreen() {
     }
 
     const ok = addParentMatch(pendingConfirm.goalId, result.amount);
+    setPendingConfirm(null);
     if (!ok) {
-      setError('This matching contribution could not be added. It may be a duplicate or no longer valid.');
-      setPendingConfirm(null);
+      setError(
+        'This matching contribution could not be added. It may be a duplicate or no longer valid.',
+      );
       return;
     }
 
     setMessage(
-      'Added ' + formatCoins(result.amount) + ' virtual parent match to ' + pendingConfirm.goalTitle + '. Savings and transaction history updated.'
+      `Added ${formatCoins(result.amount)} virtual parent match to ${pendingConfirm.goalTitle}. Savings and transaction history updated.`,
     );
     setAmount('');
     setError(null);
-    setPendingConfirm(null);
   };
 
+  if (isLoading) {
+    return (
+      <ScreenContainer>
+        <LoadingView message="Loading savings matching..." />
+      </ScreenContainer>
+    );
+  }
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <ScreenHeader
-          title="Savings Matching"
-          subtitle={'Add a virtual matching contribution for ' + (user?.childName ?? 'your child')}
-        />
+    <ScreenContainer hasInputs>
+      <ScreenHeader
+        title="Savings Matching"
+        subtitle={`Add a virtual matching contribution for ${user?.childName ?? 'your child'}`}
+        icon="hand-heart-outline"
+        tint={colors.primaryLight}
+      />
 
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryLabel}>Available coins</Text>
-          <Text style={styles.summaryValue}>{formatCoins(balance)}</Text>
-          <Text style={styles.summaryNote}>
-            Matching moves coins from available coins into a goal. Total saved: {formatCoins(totalSaved)}. No extra coins are created.
-          </Text>
+      <View style={styles.summaryCard}>
+        <View style={styles.summaryRow}>
+          <MaterialCommunityIcons name="wallet-outline" size={24} color={colors.primaryDark} />
+          <View style={styles.summaryInfo}>
+            <Text style={styles.summaryLabel}>Available coins</Text>
+            <Text style={styles.summaryValue}>{formatCoins(balance)}</Text>
+          </View>
         </View>
+        <Text style={styles.summaryNote}>
+          Matching moves coins from available coins into a goal. Total saved:{' '}
+          {formatCoins(totalSaved)}. No extra coins are created.
+        </Text>
+      </View>
 
+      <View>
         <SectionTitle title="Choose a goal" />
-        <View style={styles.list}>
-          {goals.map((goal) => {
-            const progress = getGoalProgress(goal);
-            const selected = goal.id === selectedGoalId;
-            const remaining = Math.max(0, roundCoins(goal.target - goal.saved));
-            return (
-              <Pressable
-                key={goal.id}
-                onPress={() => {
-                  setSelectedGoalId(goal.id);
-                  setError(null);
-                  setMessage(null);
-                  setPendingConfirm(null);
-                }}
-                style={[styles.card, selected && styles.cardSelected]}
-                accessibilityRole="button"
-              >
-                <View style={styles.cardHeader}>
-                  <View style={styles.emojiBadge}><Text style={styles.emoji}>{goal.emoji}</Text></View>
-                  <View style={styles.cardInfo}>
-                    <Text style={styles.title}>{goal.title}</Text>
-                    <Text style={styles.subtitle}>Saved {formatCoins(goal.saved)} of {formatCoins(goal.target)}</Text>
+        {goals.length === 0 ? (
+          <EmptyState
+            icon="target"
+            title="No goals to match yet"
+            description="Once your child creates a savings goal, you can add a virtual match here."
+          />
+        ) : (
+          <View style={styles.list}>
+            {goals.map((goal, index) => {
+              const progress = getGoalProgress(goal);
+              const selected = goal.id === selectedGoalId;
+              const remaining = Math.max(0, roundCoins(goal.target - goal.saved));
+              const tint = goalTints[index % goalTints.length];
+              return (
+                <Pressable
+                  key={goal.id}
+                  onPress={() => {
+                    setSelectedGoalId(goal.id);
+                    setError(null);
+                    setMessage(null);
+                    setPendingConfirm(null);
+                  }}
+                  style={[
+                    styles.card,
+                    { backgroundColor: selected ? tint.background : colors.surface, borderColor: selected ? tint.border : colors.border },
+                    selected && styles.cardSelected,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                >
+                  <View style={styles.cardHeader}>
+                    <View style={[styles.emojiBadge, { backgroundColor: tint.badge }]}>
+                      <Text style={styles.emoji}>{goal.emoji}</Text>
+                    </View>
+                    <View style={styles.cardInfo}>
+                      <Text style={styles.title}>{goal.title}</Text>
+                      <Text style={styles.subtitle}>
+                        Saved {formatCoins(goal.saved)} of {formatCoins(goal.target)}
+                      </Text>
+                    </View>
+                    <MaterialCommunityIcons
+                      name={selected ? 'check-circle' : 'circle-outline'}
+                      size={24}
+                      color={selected ? colors.primary : colors.muted}
+                    />
                   </View>
-                  <Text style={styles.radio}>{selected ? '●' : '○'}</Text>
-                </View>
-                <ProgressTrack progress={progress} />
-                <Text style={styles.remaining}>{remaining > 0 ? (formatCoins(remaining) + ' left to reach this goal') : 'Goal reached'}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+                  <ProgressTrack progress={progress} />
+                  <Text style={styles.remaining}>
+                    {remaining > 0
+                      ? `${formatCoins(remaining)} left to reach this goal`
+                      : 'Goal reached'}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+      </View>
 
+      <View>
         <SectionTitle title="Virtual matching contribution" />
         <View style={styles.form}>
-          <Text style={styles.label}>Amount to match (coins)</Text>
-          <TextInput
-            style={[styles.input, error && styles.inputError]}
-            placeholder="e.g. 5"
-            placeholderTextColor={colors.muted}
+          <FormField
+            label="Amount to match (coins)"
             value={amount}
             onChangeText={(value) => {
               setAmount(value);
@@ -155,9 +225,13 @@ export function SavingsMatchingScreen() {
               setMessage(null);
               setPendingConfirm(null);
             }}
+            placeholder="e.g. 5"
+            icon="hand-coin-outline"
             keyboardType="decimal-pad"
             accessibilityLabel="Matching contribution amount"
           />
+
+          <Text style={styles.label}>Quick pick</Text>
           <View style={styles.quickRow}>
             {QUICK_AMOUNTS.map((value) => (
               <Pressable
@@ -168,76 +242,112 @@ export function SavingsMatchingScreen() {
                   setMessage(null);
                   setPendingConfirm(null);
                 }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: amount === String(value) }}
                 style={[styles.chip, amount === String(value) && styles.chipSelected]}
               >
                 <Text style={styles.chipText}>{formatCoins(value)}</Text>
               </Pressable>
             ))}
           </View>
-          {error ? <Text style={styles.errorText} accessibilityRole="alert">{error}</Text> : null}
-          {message ? <Text style={styles.successText} accessibilityRole="alert">{message}</Text> : null}
+
+          {error ? <FeedbackBanner message={error} tone="error" /> : null}
+          {message ? <FeedbackBanner message={message} tone="success" /> : null}
 
           <ActionButton
             label="Review Match"
+            icon="clipboard-check-outline"
             variant="primary"
             onPress={handleReview}
-            disabled={!selectedGoal}
+            disabled={!selectedGoal || goals.length === 0}
           />
-
-          {pendingConfirm ? (
-            <View style={styles.confirmBox}>
-              <Text style={styles.confirmTitle}>Confirm matching contribution</Text>
-              <Text style={styles.confirmText}>
-                Add a virtual parent match of {formatCoins(pendingConfirm.amount)} to {pendingConfirm.goalTitle}?
-                This will move coins from available coins into savings.
-              </Text>
-              <View style={styles.confirmRow}>
-                <View style={styles.confirmBtn}>
-                  <ActionButton label="Cancel" variant="secondary" onPress={() => setPendingConfirm(null)} />
-                </View>
-                <View style={styles.confirmBtn}>
-                  <ActionButton label="Confirm Match" variant="warning" onPress={handleConfirm} />
-                </View>
-              </View>
-            </View>
-          ) : null}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+
+      <ConfirmDialog
+        visible={Boolean(pendingConfirm)}
+        title="Confirm matching contribution"
+        message={
+          pendingConfirm
+            ? `Add a virtual parent match of ${formatCoins(pendingConfirm.amount)} to ${pendingConfirm.goalTitle}? This will move coins from available coins into savings.`
+            : ''
+        }
+        confirmLabel="Confirm Match"
+        icon="hand-heart-outline"
+        onConfirm={handleConfirm}
+        onCancel={() => setPendingConfirm(null)}
+      />
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xxxl, gap: spacing.xl },
-  summaryCard: { backgroundColor: colors.primaryLight, borderRadius: borderRadius.lg, padding: spacing.lg, gap: spacing.xs, borderWidth: 1, borderColor: colors.primary },
-  summaryLabel: { color: colors.primaryDark, fontSize: fontSizes.sm, fontWeight: '800', textTransform: 'uppercase' },
+  summaryCard: {
+    backgroundColor: colors.primaryLight,
+    borderRadius: 18,
+    padding: spacing.lg,
+    gap: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  summaryInfo: {
+    gap: spacing.xs,
+  },
+  summaryLabel: {
+    color: colors.primaryDark,
+    fontSize: fontSizes.sm,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+  },
   summaryValue: { color: colors.text, fontSize: fontSizes.xxl, fontWeight: '800' },
   summaryNote: { color: colors.muted, fontSize: fontSizes.sm, lineHeight: 18 },
   list: { gap: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: borderRadius.lg, padding: spacing.lg, gap: spacing.md, borderWidth: 1, borderColor: colors.border },
-  cardSelected: { borderColor: colors.primary, borderWidth: 2 },
+  card: {
+    borderRadius: 18,
+    padding: spacing.lg,
+    gap: spacing.md,
+    borderWidth: 1,
+  },
+  cardSelected: { borderWidth: 2 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  emojiBadge: { width: 48, height: 48, borderRadius: borderRadius.md, backgroundColor: colors.warningLight, alignItems: 'center', justifyContent: 'center' },
+  emojiBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   emoji: { fontSize: fontSizes.xxl },
-  cardInfo: { flex: 1, gap: spacing.xs },
+  cardInfo: { flex: 1, minWidth: 120, gap: spacing.xs },
   title: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
   subtitle: { color: colors.muted, fontSize: fontSizes.md },
-  radio: { color: colors.primary, fontSize: fontSizes.xxl },
   remaining: { color: colors.primaryDark, fontSize: fontSizes.sm, fontWeight: '700' },
-  form: { backgroundColor: colors.surface, borderRadius: borderRadius.lg, padding: spacing.lg, gap: spacing.md, borderWidth: 1, borderColor: colors.border },
+  form: {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    padding: spacing.lg,
+    gap: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   label: { color: colors.text, fontSize: fontSizes.md, fontWeight: '700' },
-  input: { minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: borderRadius.md, paddingHorizontal: spacing.md, color: colors.text, fontSize: fontSizes.md, backgroundColor: colors.background },
-  inputError: { borderColor: colors.negative, backgroundColor: colors.negativeLight },
   quickRow: { flexDirection: 'row', gap: spacing.sm },
-  chip: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, backgroundColor: colors.accentLight, borderRadius: borderRadius.md, borderWidth: 1, borderColor: colors.accent },
+  chip: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.accentLight,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.accent,
+  },
   chipSelected: { backgroundColor: colors.accent },
   chipText: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800' },
-  errorText: { color: colors.negative, fontSize: fontSizes.sm, fontWeight: '700' },
-  successText: { color: colors.successDark, fontSize: fontSizes.sm, fontWeight: '700', lineHeight: 18 },
-  confirmBox: { backgroundColor: colors.warningLight, borderRadius: borderRadius.md, padding: spacing.md, gap: spacing.md, borderWidth: 1, borderColor: colors.warning },
-  confirmTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
-  confirmText: { color: colors.text, fontSize: fontSizes.md, lineHeight: 20 },
-  confirmRow: { flexDirection: 'row', gap: spacing.sm },
-  confirmBtn: { flex: 1 },
 });

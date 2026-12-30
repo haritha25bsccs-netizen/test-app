@@ -210,6 +210,7 @@ export function MoneyProvider({ children }: { children: ReactNode }) {
   const { user, isLoading: authLoading } = useAuth();
   const [state, setState] = useState<MoneyState>(createInitialState);
   const [hydratedKey, setHydratedKey] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const stateRef = useRef(state);
   const hydratedKeyRef = useRef<string | null>(null);
   stateRef.current = state;
@@ -230,18 +231,21 @@ export function MoneyProvider({ children }: { children: ReactNode }) {
     if (!storageKey) {
       setState(createInitialState());
       setHydratedKey(null);
+      setIsLoading(false);
       return () => {
         active = false;
       };
     }
 
     setHydratedKey(null);
+    setIsLoading(true);
     (async () => {
       const stored = await loadChildData(storageKey);
       if (!active) return;
       const normalized = normalizeLoadedState(stored);
       setState(normalized ?? createInitialState());
       setHydratedKey(storageKey);
+      setIsLoading(false);
     })();
 
     return () => {
@@ -619,6 +623,7 @@ export function MoneyProvider({ children }: { children: ReactNode }) {
   const value = useMemo<KidFinContextValue>(
     () => ({
       ...state,
+      isLoading,
       submitChore,
       submitAllChores,
       approveChore,
@@ -636,6 +641,7 @@ export function MoneyProvider({ children }: { children: ReactNode }) {
     }),
     [
       state,
+      isLoading,
       submitChore,
       submitAllChores,
       approveChore,

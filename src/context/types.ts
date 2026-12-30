@@ -32,6 +32,8 @@ export type MoneyContextValue = {
   chores: Chore[];
   goals: Goal[];
   transactions: Transaction[];
+  /** True while this child's saved data is being restored from AsyncStorage. */
+  isLoading: boolean;
   submitChore: (id: string) => boolean;
   submitAllChores: () => number;
   approveChore: (id: string) => boolean;

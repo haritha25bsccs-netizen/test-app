@@ -1,3 +1,5 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
+
 export type RootTabParamList = {
   Home: undefined;
   Chores: undefined;
@@ -12,7 +14,7 @@ export type AuthStackParamList = {
 };
 
 export type MainStackParamList = {
-  Main: undefined;
+  Main: NavigatorScreenParams<RootTabParamList> | undefined;
   SaveMoney: undefined;
   SpendMoney: undefined;
   Interest: undefined;

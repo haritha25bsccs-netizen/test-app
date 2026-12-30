@@ -1,8 +1,19 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ActionButton, ProgressTrack, ScreenHeader, SectionTitle } from '../components';
+import {
+  ActionButton,
+  ConfirmDialog,
+  EmptyState,
+  FeedbackBanner,
+  FormField,
+  LoadingView,
+  ProgressTrack,
+  ScreenContainer,
+  ScreenHeader,
+  SectionTitle,
+} from '../components';
 import { useKidFin } from '../context';
 import {
   borderRadius,
@@ -23,9 +34,15 @@ const SUGGESTIONS = [
   { title: 'School Bag', emoji: '🎒', target: '45' },
 ];
 const EMOJI_OPTIONS = ['🚲', '🧸', '📚', '🎒', '🎮', '🎧', '⭐'];
+const goalTints = [
+  { background: colors.primaryLight, border: colors.primary, badge: colors.accentLight },
+  { background: colors.successLight, border: colors.success, badge: colors.warningLight },
+  { background: colors.accentLight, border: colors.accent, badge: colors.primaryLight },
+  { background: colors.warningLight, border: colors.warning, badge: colors.successLight },
+] as const;
 
 export function GoalsScreen() {
-  const { balance, goals, addToGoal, addGoal, updateGoal, deleteGoal } = useKidFin();
+  const { balance, goals, addToGoal, addGoal, updateGoal, deleteGoal, isLoading } = useKidFin();
   const [title, setTitle] = useState('');
   const [target, setTarget] = useState('');
   const [emoji, setEmoji] = useState('🎯');
@@ -129,118 +146,144 @@ export function GoalsScreen() {
     setAmounts((current) => ({ ...current, [goalId]: '' }));
   };
 
+  const deletingGoal = goals.find((goal) => goal.id === confirmDeleteId) ?? null;
+
+  if (isLoading) {
+    return (
+      <ScreenContainer edges={['top']}>
+        <LoadingView message="Loading your goals..." />
+      </ScreenContainer>
+    );
+  }
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <ScreenHeader title="My Goals" subtitle="Save coins for things you want" />
+    <ScreenContainer edges={['top']} hasInputs>
+      <ScreenHeader
+        title="My Goals"
+        subtitle="Save coins for things you want"
+        icon="target"
+        tint={colors.accentLight}
+        iconColor={colors.accentDark}
+      />
 
-        <View style={styles.balanceStrip}>
+      <View style={styles.balanceStrip}>
+        <View style={styles.balanceLeft}>
+          <MaterialCommunityIcons name="wallet-outline" size={22} color={colors.accentDark} />
           <Text style={styles.balanceStripText}>Available to save</Text>
-          <Text style={styles.balanceStripAmount}>{formatCoins(balance)}</Text>
         </View>
+        <Text style={styles.balanceStripAmount}>{formatCoins(balance)}</Text>
+      </View>
 
-        {message ? (
-          <View style={[styles.notice, message.error && styles.noticeError]}>
-            <Text style={[styles.noticeText, message.error && styles.noticeTextError]} accessibilityRole="alert">
-              {message.text}
-            </Text>
-          </View>
-        ) : null}
+      {message ? (
+        <FeedbackBanner message={message.text} tone={message.error ? 'error' : 'success'} />
+      ) : null}
 
+      <View>
         <SectionTitle title="Your goals" />
-        <View style={styles.list}>
-          {goals.map((goal) => {
-            const progress = getGoalProgress(goal);
-            const complete = progress >= 100;
-            const isConfirmingDelete = confirmDeleteId === goal.id;
-            return (
-              <View key={goal.id} style={styles.card}>
-                <View style={styles.cardHeader}>
-                  <View style={styles.emojiBadge}>
-                    <Text style={styles.emoji}>{goal.emoji}</Text>
-                  </View>
-                  <View style={styles.cardInfo}>
-                    <Text style={styles.title}>{goal.title}</Text>
-                    <Text style={styles.subtitle}>
-                      Saved {formatCoins(goal.saved)} of {formatCoins(goal.target)}
-                    </Text>
-                    <Text style={styles.date}>Target date: {formatTargetDate(goal.targetDate)}</Text>
-                  </View>
-                </View>
-                <ProgressTrack progress={progress} />
-                <View style={styles.progressRow}>
-                  <Text style={styles.progressLabel}>{progress}% saved</Text>
-                  <Text style={styles.progressLabel}>
-                    {complete ? 'Ready!' : `${formatCoins(Math.max(0, goal.target - goal.saved))} to go`}
-                  </Text>
-                </View>
+        {goals.length === 0 ? (
+          <EmptyState
+            emoji="🎯"
+            title="No goals yet"
+            description="Pick an idea below or create your own savings goal to start growing your coins."
+            tint={colors.accentLight}
+          />
+        ) : (
+          <View style={styles.list}>
+            {goals.map((goal, index) => {
+              const progress = getGoalProgress(goal);
+              const complete = progress >= 100;
+              const tint = goalTints[index % goalTints.length];
 
-                {!complete ? (
-                  <View style={styles.allocateRow}>
-                    <TextInput
-                      style={styles.allocateInput}
-                      placeholder="Coins"
-                      placeholderTextColor={colors.muted}
-                      value={amounts[goal.id] ?? ''}
-                      onChangeText={(value) => setAmounts((current) => ({ ...current, [goal.id]: value }))}
-                      keyboardType="decimal-pad"
-                      accessibilityLabel={`Coins to allocate to ${goal.title}`}
-                    />
-                    <View style={styles.allocateButton}>
-                      <ActionButton
-                        label="Allocate"
-                        variant="primary"
-                        disabled={balance <= 0}
-                        onPress={() => handleAllocate(goal.id)}
-                      />
+              return (
+                <View
+                  key={goal.id}
+                  style={[styles.card, { backgroundColor: tint.background, borderColor: tint.border }]}
+                >
+                  <View style={styles.cardHeader}>
+                    <View style={[styles.emojiBadge, { backgroundColor: tint.badge }]}>
+                      <Text style={styles.emoji}>{goal.emoji}</Text>
                     </View>
-                  </View>
-                ) : null}
-
-                <View style={styles.actionRow}>
-                  <Pressable
-                    onPress={() => startEdit(goal.id)}
-                    style={styles.smallAction}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.smallActionText}>Edit</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => {
-                      setConfirmDeleteId(goal.id);
-                      setMessage(null);
-                    }}
-                    style={[styles.smallAction, styles.deleteAction]}
-                    accessibilityRole="button"
-                  >
-                    <Text style={[styles.smallActionText, styles.deleteText]}>Delete</Text>
-                  </Pressable>
-                </View>
-
-                {isConfirmingDelete ? (
-                  <View style={styles.confirmBox}>
-                    <Text style={styles.confirmText}>
-                      Delete "{goal.title}"? {goal.saved > 0 ? `${formatCoins(goal.saved)} saved will be returned to available coins.` : 'This cannot be undone.'}
-                    </Text>
-                    <View style={styles.confirmRow}>
-                      <Pressable onPress={() => setConfirmDeleteId(null)} style={styles.confirmCancel}>
-                        <Text style={styles.confirmCancelText}>Cancel</Text>
-                      </Pressable>
-                      <Pressable onPress={() => handleDelete(goal.id)} style={styles.confirmDelete}>
-                        <Text style={styles.confirmDeleteText}>Delete goal</Text>
-                      </Pressable>
+                    <View style={styles.cardInfo}>
+                      <Text style={styles.title}>{goal.title}</Text>
+                      <Text style={styles.subtitle}>
+                        Saved {formatCoins(goal.saved)} of {formatCoins(goal.target)}
+                      </Text>
+                      <Text style={styles.date}>Target date: {formatTargetDate(goal.targetDate)}</Text>
                     </View>
+                    {complete ? (
+                      <View style={styles.completeBadge}>
+                        <MaterialCommunityIcons name="trophy" size={14} color={colors.accentDark} />
+                        <Text style={styles.completeText}>Done!</Text>
+                      </View>
+                    ) : null}
                   </View>
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
+                  <ProgressTrack progress={progress} />
+                  <View style={styles.progressRow}>
+                    <Text style={styles.progressLabel}>{progress}% saved</Text>
+                    <Text style={styles.progressLabel}>
+                      {complete ? 'Ready!' : `${formatCoins(Math.max(0, goal.target - goal.saved))} to go`}
+                    </Text>
+                  </View>
 
+                  {!complete ? (
+                    <View style={styles.allocateRow}>
+                      <View style={styles.allocateInputWrap}>
+                        <FormField
+                          label="Add coins"
+                          value={amounts[goal.id] ?? ''}
+                          onChangeText={(value) =>
+                            setAmounts((current) => ({ ...current, [goal.id]: value }))
+                          }
+                          placeholder="Coins"
+                          icon="hand-coin-outline"
+                          keyboardType="decimal-pad"
+                          accessibilityLabel={`Coins to allocate to ${goal.title}`}
+                        />
+                      </View>
+                      <View style={styles.allocateButton}>
+                        <ActionButton
+                          label="Allocate"
+                          icon="plus"
+                          variant="primary"
+                          compact
+                          disabled={balance <= 0}
+                          onPress={() => handleAllocate(goal.id)}
+                        />
+                      </View>
+                    </View>
+                  ) : null}
+
+                  <View style={styles.actionRow}>
+                    <Pressable
+                      onPress={() => startEdit(goal.id)}
+                      style={styles.smallAction}
+                      accessibilityRole="button"
+                      hitSlop={8}
+                    >
+                      <MaterialCommunityIcons name="pencil-outline" size={16} color={colors.primary} />
+                      <Text style={styles.smallActionText}>Edit</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        setConfirmDeleteId(goal.id);
+                        setMessage(null);
+                      }}
+                      style={styles.smallAction}
+                      accessibilityRole="button"
+                      hitSlop={8}
+                    >
+                      <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.negative} />
+                      <Text style={[styles.smallActionText, styles.deleteText]}>Delete</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        )}
+      </View>
+
+      <View>
         <SectionTitle title={editingId ? 'Edit goal' : 'Add a new goal'} />
         <View style={styles.form}>
           {!editingId ? (
@@ -254,10 +297,17 @@ export function GoalsScreen() {
                       setTitle(item.title);
                       setEmoji(item.emoji);
                       setTarget(item.target);
-                      setErrors((current) => ({ ...current, title: undefined, emoji: undefined, target: undefined }));
+                      setErrors((current) => ({
+                        ...current,
+                        title: undefined,
+                        emoji: undefined,
+                        target: undefined,
+                      }));
                       setMessage(null);
                     }}
                     style={styles.suggestionChip}
+                    accessibilityRole="button"
+                    hitSlop={4}
                   >
                     <Text style={styles.suggestionText}>
                       {item.emoji} {item.title}
@@ -268,32 +318,30 @@ export function GoalsScreen() {
             </>
           ) : null}
 
-          <Text style={styles.label}>Goal name</Text>
-          <TextInput
-            style={[styles.input, errors.title && styles.inputError]}
-            placeholder="e.g. Bicycle"
-            placeholderTextColor={colors.muted}
+          <FormField
+            label="Goal name"
             value={title}
             onChangeText={(value) => {
               setTitle(value);
               if (errors.title) setErrors((c) => ({ ...c, title: undefined }));
             }}
+            placeholder="e.g. Bicycle"
+            icon="flag-outline"
+            error={errors.title}
           />
-          {errors.title ? <Text style={styles.errorText}>{errors.title}</Text> : null}
 
-          <Text style={styles.label}>Target coins</Text>
-          <TextInput
-            style={[styles.input, errors.target && styles.inputError]}
-            placeholder="e.g. 150"
-            placeholderTextColor={colors.muted}
+          <FormField
+            label="Target coins"
             value={target}
             onChangeText={(value) => {
               setTarget(value);
               if (errors.target) setErrors((c) => ({ ...c, target: undefined }));
             }}
+            placeholder="e.g. 150"
+            icon="hand-coin-outline"
             keyboardType="decimal-pad"
+            error={errors.target}
           />
-          {errors.target ? <Text style={styles.errorText}>{errors.target}</Text> : null}
 
           <Text style={styles.label}>Emoji</Text>
           <View style={styles.emojiRow}>
@@ -305,6 +353,9 @@ export function GoalsScreen() {
                   if (errors.emoji) setErrors((c) => ({ ...c, emoji: undefined }));
                 }}
                 style={[styles.emojiOption, emoji === option && styles.emojiSelected]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: emoji === option }}
+                hitSlop={4}
               >
                 <Text style={styles.emojiOptionText}>{option}</Text>
               </Pressable>
@@ -312,22 +363,22 @@ export function GoalsScreen() {
           </View>
           {errors.emoji ? <Text style={styles.errorText}>{errors.emoji}</Text> : null}
 
-          <Text style={styles.label}>Target date</Text>
-          <TextInput
-            style={[styles.input, errors.targetDate && styles.inputError]}
-            placeholder="YYYY-MM-DD (e.g. 2026-12-31)"
-            placeholderTextColor={colors.muted}
+          <FormField
+            label="Target date"
             value={targetDate}
             onChangeText={(value) => {
               setTargetDate(value);
               if (errors.targetDate) setErrors((c) => ({ ...c, targetDate: undefined }));
             }}
+            placeholder="YYYY-MM-DD (e.g. 2026-12-31)"
+            icon="calendar-outline"
             autoCapitalize="none"
+            error={errors.targetDate}
           />
-          {errors.targetDate ? <Text style={styles.errorText}>{errors.targetDate}</Text> : null}
 
           <ActionButton
             label={editingId ? 'Save changes' : 'Create goal'}
+            icon={editingId ? 'content-save-outline' : 'plus-circle-outline'}
             variant="warning"
             onPress={handleSaveGoal}
           />
@@ -335,66 +386,123 @@ export function GoalsScreen() {
             <ActionButton label="Cancel edit" variant="secondary" onPress={resetForm} />
           ) : null}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+
+      <ConfirmDialog
+        visible={Boolean(deletingGoal)}
+        title={`Delete "${deletingGoal?.title ?? ''}"?`}
+        message={
+          deletingGoal && deletingGoal.saved > 0
+            ? `${formatCoins(deletingGoal.saved)} saved will be returned to available coins.`
+            : 'This goal will be removed. This cannot be undone.'
+        }
+        confirmLabel="Delete goal"
+        icon="trash-can-outline"
+        destructive
+        onConfirm={() => deletingGoal && handleDelete(deletingGoal.id)}
+        onCancel={() => setConfirmDeleteId(null)}
+      />
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xxxl, gap: spacing.xl },
   balanceStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: colors.accentLight,
-    borderRadius: borderRadius.lg,
+    borderRadius: 16,
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.accent,
   },
+  balanceLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flexShrink: 1,
+  },
   balanceStripText: { color: colors.accentDark, fontSize: fontSizes.md, fontWeight: '700' },
   balanceStripAmount: { color: colors.text, fontSize: fontSizes.xl, fontWeight: '800' },
-  notice: { backgroundColor: colors.successLight, borderRadius: borderRadius.md, padding: spacing.md, borderWidth: 1, borderColor: colors.success },
-  noticeError: { backgroundColor: colors.negativeLight, borderColor: colors.negative },
-  noticeText: { color: colors.successDark, fontSize: fontSizes.sm, fontWeight: '700' },
-  noticeTextError: { color: colors.negative },
   list: { gap: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: borderRadius.lg, padding: spacing.lg, gap: spacing.md, borderWidth: 1, borderColor: colors.border },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  emojiBadge: { width: 48, height: 48, borderRadius: borderRadius.md, backgroundColor: colors.warningLight, alignItems: 'center', justifyContent: 'center' },
+  card: {
+    borderRadius: 18,
+    padding: spacing.lg,
+    gap: spacing.md,
+    borderWidth: 1,
+  },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
+  emojiBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   emoji: { fontSize: fontSizes.xxl },
-  cardInfo: { flex: 1, gap: spacing.xs },
+  cardInfo: { flex: 1, minWidth: 130, gap: spacing.xs },
   title: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
   subtitle: { color: colors.muted, fontSize: fontSizes.md },
   date: { color: colors.primary, fontSize: fontSizes.sm, fontWeight: '700' },
+  completeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.accent,
+    borderRadius: 999,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  completeText: { color: colors.text, fontSize: fontSizes.xs, fontWeight: '800' },
   progressRow: { flexDirection: 'row', justifyContent: 'space-between' },
   progressLabel: { color: colors.muted, fontSize: fontSizes.sm, fontWeight: '600' },
-  allocateRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  allocateInput: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: borderRadius.md, paddingHorizontal: spacing.md, color: colors.text, fontSize: fontSizes.md, backgroundColor: colors.background },
+  allocateRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, flexWrap: 'wrap' },
+  allocateInputWrap: { flex: 1, minWidth: 130 },
   allocateButton: { minWidth: 120 },
-  actionRow: { flexDirection: 'row', gap: spacing.md },
-  smallAction: { paddingVertical: spacing.xs },
+  actionRow: { flexDirection: 'row', gap: spacing.lg },
+  smallAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+    minHeight: 40,
+  },
   smallActionText: { color: colors.primary, fontSize: fontSizes.sm, fontWeight: '800' },
-  deleteAction: {},
   deleteText: { color: colors.negative },
-  confirmBox: { backgroundColor: colors.warningLight, borderRadius: borderRadius.md, padding: spacing.md, gap: spacing.sm, borderWidth: 1, borderColor: colors.warning },
-  confirmText: { color: colors.text, fontSize: fontSizes.sm, lineHeight: 18 },
-  confirmRow: { flexDirection: 'row', gap: spacing.md, justifyContent: 'flex-end' },
-  confirmCancel: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
-  confirmCancelText: { color: colors.muted, fontSize: fontSizes.sm, fontWeight: '700' },
-  confirmDelete: { backgroundColor: colors.negative, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: borderRadius.sm },
-  confirmDeleteText: { color: colors.white, fontSize: fontSizes.sm, fontWeight: '800' },
-  form: { backgroundColor: colors.surface, borderRadius: borderRadius.lg, padding: spacing.lg, gap: spacing.sm, borderWidth: 1, borderColor: colors.border },
-  label: { color: colors.text, fontSize: fontSizes.md, fontWeight: '700', marginTop: spacing.xs },
+  form: {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    padding: spacing.lg,
+    gap: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  label: { color: colors.text, fontSize: fontSizes.md, fontWeight: '700' },
   suggestionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  suggestionChip: { backgroundColor: colors.primaryLight, borderRadius: borderRadius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderWidth: 1, borderColor: colors.primary },
+  suggestionChip: {
+    backgroundColor: colors.primaryLight,
+    borderRadius: 999,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    minHeight: 40,
+    justifyContent: 'center',
+  },
   suggestionText: { color: colors.primaryDark, fontSize: fontSizes.sm, fontWeight: '700' },
-  input: { minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: borderRadius.md, paddingHorizontal: spacing.md, color: colors.text, fontSize: fontSizes.md, backgroundColor: colors.background },
-  inputError: { borderColor: colors.negative, backgroundColor: colors.negativeLight },
   errorText: { color: colors.negative, fontSize: fontSizes.sm, fontWeight: '700' },
   emojiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  emojiOption: { width: 44, height: 44, borderRadius: borderRadius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
-  emojiSelected: { backgroundColor: colors.accentLight, borderColor: colors.accent },
+  emojiOption: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  emojiSelected: { backgroundColor: colors.accentLight, borderColor: colors.accent, borderWidth: 2 },
   emojiOptionText: { fontSize: fontSizes.xl },
 });

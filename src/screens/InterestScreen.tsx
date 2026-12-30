@@ -1,11 +1,19 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { ActionButton, ScreenHeader, SectionTitle } from '../components';
+import {
+  ActionButton,
+  EmptyState,
+  FeedbackBanner,
+  LoadingView,
+  ScreenContainer,
+  ScreenHeader,
+  SectionTitle,
+  StatCard,
+} from '../components';
 import { useKidFin } from '../context';
 import {
-  borderRadius,
   calculateCompoundInterest,
   calculateSimpleInterest,
   colors,
@@ -15,6 +23,7 @@ import {
   getTotalSaved,
   SAVINGS_INTEREST_RATE,
   spacing,
+  useResponsive,
 } from '../utilities';
 
 const CHART_PERIODS = [0, 1, 2, 3, 4];
@@ -31,8 +40,9 @@ function roundCoins(amount: number): number {
 }
 
 export function InterestScreen() {
-  const { goals, totalInterest, interestClaimedOnSavings, claimInterest } = useKidFin();
+  const { goals, totalInterest, interestClaimedOnSavings, claimInterest, isLoading } = useKidFin();
   const [message, setMessage] = useState<string | null>(null);
+  const { chartHeight } = useResponsive();
 
   const totalSaved = getTotalSaved(goals);
   const initialSavings = Math.max(0, roundCoins(totalSaved - interestClaimedOnSavings));
@@ -57,7 +67,7 @@ export function InterestScreen() {
         });
         return {
           period,
-          label: period === 0 ? 'Now' : `Period ${period}`,
+          label: period === 0 ? 'Now' : `P${period}`,
           value: roundCoins(chartBase + interest),
           interest: roundCoins(interest),
           color: CHART_COLORS[index % CHART_COLORS.length],
@@ -77,57 +87,86 @@ export function InterestScreen() {
     );
   };
 
-  return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <ScreenHeader
-          title="Interest"
-          subtitle={`See how your savings can grow with ${ratePercent}% virtual interest`}
-        />
+  if (isLoading) {
+    return (
+      <ScreenContainer>
+        <LoadingView message="Loading interest details..." />
+      </ScreenContainer>
+    );
+  }
 
+  return (
+    <ScreenContainer>
+      <ScreenHeader
+        title="Interest"
+        subtitle={`See how your savings can grow with ${ratePercent}% virtual interest`}
+        icon="sprout"
+        tint={colors.successLight}
+        iconColor={colors.successDark}
+      />
+
+      <View>
         <SectionTitle title="Your interest summary" />
         <View style={styles.summaryGrid}>
-          <SummaryCard
+          <StatCard
             label="Initial savings"
             value={formatCoins(initialSavings)}
             note="New savings eligible now"
-            color={colors.primaryLight}
+            tint={colors.primaryLight}
+            icon="wallet-outline"
+            iconColor={colors.primaryDark}
             valueColor={colors.primaryDark}
           />
-          <SummaryCard
+          <StatCard
             label="Virtual interest earned"
             value={formatCoins(virtualInterestEarned)}
             note={`${ratePercent}% for ${DEFAULT_INTEREST_PERIODS} period`}
-            color={colors.successLight}
+            tint={colors.successLight}
+            icon="sprout"
+            iconColor={colors.successDark}
             valueColor={colors.successDark}
           />
-          <SummaryCard
+          <StatCard
             label="Final balance"
             value={formatCoins(finalBalance)}
             note="Initial savings + interest"
-            color={colors.accentLight}
+            tint={colors.accentLight}
+            icon="trending-up"
+            iconColor={colors.accentDark}
             valueColor={colors.accentDark}
           />
         </View>
+      </View>
 
-        {message ? (
-          <View style={styles.messageCard}>
-            <Text style={styles.messageText} accessibilityRole="alert">
-              {message}
-            </Text>
-          </View>
-        ) : null}
+      {message ? (
+        <FeedbackBanner message={message} tone={message.includes('No new savings') ? 'info' : 'success'} />
+      ) : null}
 
-        <ActionButton
-          label="Claim Interest"
-          variant="success"
-          disabled={virtualInterestEarned <= 0}
-          onPress={handleClaim}
+      <ActionButton
+        label={virtualInterestEarned > 0 ? `Claim ${formatCoins(virtualInterestEarned)} Interest` : 'Claim Interest'}
+        icon="gift-outline"
+        variant="success"
+        disabled={virtualInterestEarned <= 0}
+        onPress={handleClaim}
+      />
+
+      {usingExample ? (
+        <EmptyState
+          icon="piggy-bank-outline"
+          title="Save coins to earn interest"
+          description={`The chart below uses an example of ${formatCoins(chartBase)} coins. Move coins into a goal to see your own growth.`}
+          tint={colors.successLight}
+          compact
         />
+      ) : null}
 
+      <View>
         <SectionTitle title="Savings growth over time" />
         <View style={styles.chartCard}>
-          <Text style={styles.chartTitle}>Colourful growth chart</Text>
+          <View style={styles.chartHeader}>
+            <MaterialCommunityIcons name="chart-bar" size={22} color={colors.primaryDark} />
+            <Text style={styles.chartTitle}>Colourful growth chart</Text>
+          </View>
           <Text style={styles.chartSubtitle}>
             {usingExample
               ? `Example using ${formatCoins(chartBase)} virtual coins. Add savings to see your own chart.`
@@ -136,11 +175,11 @@ export function InterestScreen() {
 
           <View style={styles.chart}>
             {chartData.map((item) => {
-              const height = Math.max(24, Math.round((item.value / maxValue) * 170));
+              const height = Math.max(24, Math.round((item.value / maxValue) * chartHeight));
               return (
                 <View key={item.period} style={styles.barColumn}>
                   <Text style={styles.barValue}>{formatCoins(item.value)}</Text>
-                  <View style={styles.barTrack}>
+                  <View style={[styles.barTrack, { minHeight: chartHeight }]}>
                     <View style={[styles.barFill, { height, backgroundColor: item.color }]} />
                   </View>
                   <Text style={styles.barLabel}>{item.label}</Text>
@@ -157,28 +196,29 @@ export function InterestScreen() {
             <LegendDot color={colors.primaryDark} label="Later" />
           </View>
         </View>
+      </View>
 
-        <SectionTitle title="How savings grow over time" />
-        <View style={styles.explainer}>
-          <Text style={styles.explainerTitle}>Learning only 💡</Text>
-          <Text style={styles.explainerText}>
-            Your initial savings are the virtual coins you set aside. Interest is a bonus added on
-            top of those savings. Over time, your balance grows because you keep your savings and
-            earn extra virtual coins.
-          </Text>
-          <Text style={styles.explainerText}>
-            Simple interest: {formatCoins(initialSavings)} x {ratePercent}% x{' '}
-            {DEFAULT_INTEREST_PERIODS} period = {formatCoins(virtualInterestEarned)}. Final balance
-            = {formatCoins(initialSavings)} + {formatCoins(virtualInterestEarned)} ={' '}
-            {formatCoins(finalBalance)}.
-          </Text>
-          <Text style={styles.explainerText}>
-            Compound interest can grow a bit faster because interest is added again and again. The
-            chart above uses the compound interest utility to show that growth over time. This is a
-            virtual learning feature — no real money is used.
-          </Text>
-        </View>
+      <View style={styles.explainer}>
+        <Text style={styles.explainerTitle}>💡 Learning only</Text>
+        <Text style={styles.explainerText}>
+          Your initial savings are the virtual coins you set aside. Interest is a bonus added on top
+          of those savings. Over time, your balance grows because you keep your savings and earn
+          extra virtual coins.
+        </Text>
+        <Text style={styles.explainerText}>
+          Simple interest: {formatCoins(initialSavings)} x {ratePercent}% x{' '}
+          {DEFAULT_INTEREST_PERIODS} period = {formatCoins(virtualInterestEarned)}. Final balance ={' '}
+          {formatCoins(initialSavings)} + {formatCoins(virtualInterestEarned)} ={' '}
+          {formatCoins(finalBalance)}.
+        </Text>
+        <Text style={styles.explainerText}>
+          Compound interest can grow a bit faster because interest is added again and again. The
+          chart above uses the compound interest utility to show that growth over time. This is a
+          virtual learning feature — no real money is used.
+        </Text>
+      </View>
 
+      <View>
         <SectionTitle title="Savings details" />
         <View style={styles.card}>
           <SummaryRow label="Total savings in goals" value={formatCoins(totalSaved)} />
@@ -186,30 +226,8 @@ export function InterestScreen() {
           <SummaryRow label="New savings eligible" value={formatCoins(initialSavings)} />
           <SummaryRow label="Virtual interest earned (all time)" value={formatCoins(totalInterest)} />
         </View>
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function SummaryCard({
-  label,
-  value,
-  note,
-  color,
-  valueColor,
-}: {
-  label: string;
-  value: string;
-  note: string;
-  color: string;
-  valueColor: string;
-}) {
-  return (
-    <View style={[styles.summaryCard, { backgroundColor: color }]}>
-      <Text style={styles.summaryLabel}>{label}</Text>
-      <Text style={[styles.summaryValue, { color: valueColor }]}>{value}</Text>
-      <Text style={styles.summaryNote}>{note}</Text>
-    </View>
+      </View>
+    </ScreenContainer>
   );
 }
 
@@ -232,59 +250,23 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xxxl,
-    gap: spacing.xl,
-  },
   summaryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.md,
-  },
-  summaryCard: {
-    borderRadius: borderRadius.lg,
-    padding: spacing.lg,
-    gap: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  summaryLabel: {
-    color: colors.text,
-    fontSize: fontSizes.sm,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-  },
-  summaryValue: {
-    fontSize: fontSizes.xxl,
-    fontWeight: '800',
-  },
-  summaryNote: {
-    color: colors.muted,
-    fontSize: fontSizes.sm,
-  },
-  messageCard: {
-    backgroundColor: colors.successLight,
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.success,
-  },
-  messageText: {
-    color: colors.successDark,
-    fontSize: fontSizes.md,
-    fontWeight: '700',
   },
   chartCard: {
     backgroundColor: colors.surface,
-    borderRadius: borderRadius.xl,
+    borderRadius: 20,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  chartHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   chartTitle: {
     color: colors.text,
@@ -301,7 +283,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    minHeight: 240,
     paddingTop: spacing.md,
   },
   barColumn: {
@@ -318,9 +299,8 @@ const styles = StyleSheet.create({
   },
   barTrack: {
     width: '100%',
-    minHeight: 170,
     backgroundColor: colors.background,
-    borderRadius: borderRadius.md,
+    borderRadius: 12,
     justifyContent: 'flex-end',
     overflow: 'hidden',
     borderWidth: 1,
@@ -328,7 +308,7 @@ const styles = StyleSheet.create({
   },
   barFill: {
     width: '100%',
-    borderRadius: borderRadius.md,
+    borderRadius: 12,
     minHeight: 24,
   },
   barLabel: {
@@ -356,7 +336,7 @@ const styles = StyleSheet.create({
   legendDot: {
     width: 10,
     height: 10,
-    borderRadius: borderRadius.pill,
+    borderRadius: 999,
   },
   legendLabel: {
     color: colors.muted,
@@ -365,7 +345,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
+    borderRadius: 18,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: 1,
@@ -380,6 +360,7 @@ const styles = StyleSheet.create({
   rowLabel: {
     color: colors.muted,
     fontSize: fontSizes.md,
+    flexShrink: 1,
   },
   rowValue: {
     color: colors.text,
@@ -388,7 +369,7 @@ const styles = StyleSheet.create({
   },
   explainer: {
     backgroundColor: colors.accentLight,
-    borderRadius: borderRadius.lg,
+    borderRadius: 18,
     padding: spacing.lg,
     gap: spacing.sm,
     borderWidth: 1,

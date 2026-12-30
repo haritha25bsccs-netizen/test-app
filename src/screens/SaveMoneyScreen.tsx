@@ -1,18 +1,22 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ActionButton, ProgressTrack, ScreenHeader, SectionTitle } from '../components';
-import { useKidFin } from '../context';
 import {
-  borderRadius,
+  ActionButton,
+  EmptyState,
+  FeedbackBanner,
+  FormField,
+  LoadingView,
+  ProgressTrack,
+  ScreenContainer,
+  ScreenHeader,
+  SectionTitle,
+} from '../components';
+import { useKidFin } from '../context';
+import type { MainStackParamList } from '../navigation/types';
+import {
   colors,
   fontSizes,
   formatCoins,
@@ -23,9 +27,16 @@ import {
 } from '../utilities';
 
 const QUICK_AMOUNTS = [5, 10, 20];
+const goalTints = [
+  { background: colors.primaryLight, border: colors.primary, badge: colors.accentLight },
+  { background: colors.successLight, border: colors.success, badge: colors.warningLight },
+  { background: colors.accentLight, border: colors.accent, badge: colors.primaryLight },
+  { background: colors.warningLight, border: colors.warning, badge: colors.successLight },
+] as const;
 
 export function SaveMoneyScreen() {
-  const { balance, goals, addToGoal } = useKidFin();
+  const navigation = useNavigation<NavigationProp<MainStackParamList>>();
+  const { balance, goals, addToGoal, isLoading } = useKidFin();
   const [selectedGoalId, setSelectedGoalId] = useState<string | null>(goals[0]?.id ?? null);
   const [amount, setAmount] = useState('5');
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
@@ -57,59 +68,95 @@ export function SaveMoneyScreen() {
     setAmount('');
   };
 
+  if (isLoading) {
+    return (
+      <ScreenContainer>
+        <LoadingView message="Loading your savings..." />
+      </ScreenContainer>
+    );
+  }
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <ScreenHeader title="Save Money" subtitle="Move coins from available into savings" />
+    <ScreenContainer hasInputs>
+      <ScreenHeader
+        title="Save Money"
+        subtitle="Move coins from available into savings"
+        icon="piggy-bank-outline"
+        tint={colors.primaryLight}
+      />
 
-        <View style={styles.balanceStrip}>
-          <View style={styles.balanceItem}>
-            <Text style={styles.balanceLabel}>Available coins</Text>
-            <Text style={styles.balanceAmount}>{formatCoins(balance)}</Text>
-          </View>
-          <View style={styles.divider} />
-          <View style={styles.balanceItem}>
-            <Text style={styles.balanceLabel}>Total savings</Text>
-            <Text style={styles.balanceAmount}>{formatCoins(totalSaved)}</Text>
-          </View>
+      <View style={styles.balanceStrip}>
+        <View style={styles.balanceItem}>
+          <MaterialCommunityIcons name="wallet-outline" size={20} color={colors.primaryDark} />
+          <Text style={styles.balanceLabel}>Available coins</Text>
+          <Text style={styles.balanceAmount}>{formatCoins(balance)}</Text>
         </View>
+        <View style={styles.divider} />
+        <View style={styles.balanceItem}>
+          <MaterialCommunityIcons name="piggy-bank-outline" size={20} color={colors.successDark} />
+          <Text style={styles.balanceLabel}>Total savings</Text>
+          <Text style={styles.balanceAmount}>{formatCoins(totalSaved)}</Text>
+        </View>
+      </View>
 
+      <View>
         <SectionTitle title="Choose a goal" />
-        <View style={styles.goalList}>
-          {goals.map((goal) => {
-            const selected = goal.id === selectedGoalId;
-            return (
-              <Pressable
-                key={goal.id}
-                onPress={() => {
-                  setSelectedGoalId(goal.id);
-                  setMessage(null);
-                }}
-                accessibilityRole="button"
-                style={[styles.goalCard, selected && styles.selectedGoalCard]}
-              >
-                <View style={styles.goalHeader}>
-                  <Text style={styles.emoji}>{goal.emoji}</Text>
-                  <View style={styles.goalInfo}>
-                    <Text style={styles.goalTitle}>{goal.title}</Text>
-                    <Text style={styles.goalSubtitle}>
-                      {formatCoins(goal.saved)} of {formatCoins(goal.target)}
-                    </Text>
+        {goals.length === 0 ? (
+          <EmptyState
+            icon="target"
+            title="No savings goals yet"
+            description="Create a goal first so you know what you are saving for."
+            actionLabel="Create a goal"
+            onAction={() => navigation.navigate('Main', { screen: 'Goals' })}
+          />
+        ) : (
+          <View style={styles.goalList}>
+            {goals.map((goal, index) => {
+              const selected = goal.id === selectedGoalId;
+              const tint = goalTints[index % goalTints.length];
+              return (
+                <Pressable
+                  key={goal.id}
+                  onPress={() => {
+                    setSelectedGoalId(goal.id);
+                    setMessage(null);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  style={[
+                    styles.goalCard,
+                    { backgroundColor: selected ? tint.background : colors.surface, borderColor: selected ? tint.border : colors.border },
+                    selected && styles.selectedGoalCard,
+                  ]}
+                >
+                  <View style={styles.goalHeader}>
+                    <View style={[styles.emojiBadge, { backgroundColor: tint.badge }]}>
+                      <Text style={styles.emoji}>{goal.emoji}</Text>
+                    </View>
+                    <View style={styles.goalInfo}>
+                      <Text style={styles.goalTitle}>{goal.title}</Text>
+                      <Text style={styles.goalSubtitle}>
+                        {formatCoins(goal.saved)} of {formatCoins(goal.target)}
+                      </Text>
+                    </View>
+                    <MaterialCommunityIcons
+                      name={selected ? 'check-circle' : 'circle-outline'}
+                      size={24}
+                      color={selected ? colors.primary : colors.muted}
+                    />
                   </View>
-                  <Text style={styles.radio}>{selected ? '●' : '○'}</Text>
-                </View>
-                <ProgressTrack progress={getGoalProgress(goal)} />
-              </Pressable>
-            );
-          })}
-        </View>
+                  <ProgressTrack progress={getGoalProgress(goal)} />
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+      </View>
 
+      <View>
         <SectionTitle title="Enter coins to save" />
         <View style={styles.form}>
+          <Text style={styles.inputLabel}>Quick pick</Text>
           <View style={styles.quickRow}>
             {QUICK_AMOUNTS.map((value) => {
               const affordable = value <= balance;
@@ -121,6 +168,8 @@ export function SaveMoneyScreen() {
                     setMessage(null);
                   }}
                   disabled={!affordable}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: amount === String(value), disabled: !affordable }}
                   style={[
                     styles.chip,
                     amount === String(value) && styles.chipSelected,
@@ -132,54 +181,44 @@ export function SaveMoneyScreen() {
               );
             })}
           </View>
-          <Text style={styles.inputLabel}>Amount (coins)</Text>
-          <TextInput
-            style={[styles.input, message?.error && styles.inputError]}
-            placeholder="e.g. 10"
-            placeholderTextColor={colors.muted}
+
+          <FormField
+            label="Amount (coins)"
             value={amount}
             onChangeText={(value) => {
               setAmount(value);
               setMessage(null);
             }}
+            placeholder="e.g. 10"
+            icon="hand-coin-outline"
             keyboardType="decimal-pad"
             accessibilityLabel="Amount to save"
           />
+
           {message ? (
-            <Text
-              style={[styles.message, message.error && styles.error]}
-              accessibilityRole="alert"
-            >
-              {message.text}
-            </Text>
+            <FeedbackBanner message={message.text} tone={message.error ? 'error' : 'success'} />
           ) : (
-            <Text style={styles.hint}>
-              You can save up to {formatCoins(balance)} right now.
-            </Text>
+            <Text style={styles.hint}>💡 You can save up to {formatCoins(balance)} right now.</Text>
           )}
-          <ActionButton label="Save Coins" variant="primary" onPress={handleSave} />
+          <ActionButton
+            label="Save Coins"
+            icon="piggy-bank-outline"
+            variant="primary"
+            onPress={handleSave}
+            disabled={goals.length === 0}
+          />
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xxxl,
-    gap: spacing.xl,
-  },
   balanceStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.primaryLight,
-    borderRadius: borderRadius.lg,
+    borderRadius: 18,
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.primary,
@@ -201,28 +240,32 @@ const styles = StyleSheet.create({
   },
   balanceAmount: {
     color: colors.text,
-    fontSize: fontSizes.xl,
+    fontSize: fontSizes.xxl,
     fontWeight: '800',
   },
   goalList: {
     gap: spacing.md,
   },
   goalCard: {
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
+    borderRadius: 18,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   selectedGoalCard: {
-    borderColor: colors.primary,
     borderWidth: 2,
   },
   goalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+  },
+  emojiBadge: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emoji: {
     fontSize: fontSizes.xxl,
@@ -240,13 +283,9 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: fontSizes.sm,
   },
-  radio: {
-    color: colors.primary,
-    fontSize: fontSizes.xxl,
-  },
   form: {
     backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
+    borderRadius: 18,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: 1,
@@ -259,9 +298,11 @@ const styles = StyleSheet.create({
   chip: {
     flex: 1,
     alignItems: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: spacing.sm,
     backgroundColor: colors.accentLight,
-    borderRadius: borderRadius.md,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.accent,
   },
@@ -281,31 +322,9 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.md,
     fontWeight: '700',
   },
-  input: {
-    minHeight: 44,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.md,
-    color: colors.text,
-    fontSize: fontSizes.md,
-    backgroundColor: colors.background,
-  },
-  inputError: {
-    borderColor: colors.negative,
-    backgroundColor: colors.negativeLight,
-  },
-  message: {
-    color: colors.successDark,
-    fontSize: fontSizes.sm,
-    fontWeight: '700',
-    lineHeight: 18,
-  },
-  error: {
-    color: colors.negative,
-  },
   hint: {
     color: colors.muted,
     fontSize: fontSizes.sm,
+    lineHeight: 19,
   },
 });

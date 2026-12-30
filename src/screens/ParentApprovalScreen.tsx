@@ -1,16 +1,19 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { ActionButton, ScreenHeader, SectionTitle } from '../components';
-import { useAuth, useKidFin } from '../context';
 import {
-  borderRadius,
-  colors,
-  fontSizes,
-  formatCoins,
-  spacing,
-} from '../utilities';
+  ActionButton,
+  ConfirmDialog,
+  EmptyState,
+  FeedbackBanner,
+  LoadingView,
+  ScreenContainer,
+  ScreenHeader,
+  SectionTitle,
+} from '../components';
+import { useAuth, useKidFin } from '../context';
+import { colors, fontSizes, formatCoins, spacing } from '../utilities';
 
 const cardAccents = [
   { background: colors.primaryLight, border: colors.primary, badge: colors.accentLight },
@@ -18,6 +21,12 @@ const cardAccents = [
   { background: colors.accentLight, border: colors.accent, badge: colors.primaryLight },
   { background: colors.warningLight, border: colors.warning, badge: colors.successLight },
 ] as const;
+
+type PendingConfirm =
+  | { type: 'approve_all' }
+  | { type: 'reject_all' }
+  | { type: 'reject'; id: string; title: string }
+  | null;
 
 export function ParentApprovalScreen() {
   const { user } = useAuth();
@@ -28,8 +37,10 @@ export function ParentApprovalScreen() {
     approveAllChores,
     rejectChore,
     rejectAllChores,
+    isLoading,
   } = useKidFin();
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
+  const [confirm, setConfirm] = useState<PendingConfirm>(null);
 
   const pendingChores = chores.filter((chore) => chore.status === 'pending');
   const pendingRewards = pendingChores.reduce((sum, chore) => sum + chore.reward, 0);
@@ -38,12 +49,16 @@ export function ParentApprovalScreen() {
     const approved = approveChore(id);
     setNotice(
       approved
-        ? { text: `Approved "${title}" — ${formatCoins(reward)} added to ${user?.childName ?? 'your child'}'s coins.`, error: false }
+        ? {
+            text: `Approved "${title}" — ${formatCoins(reward)} added to ${user?.childName ?? 'your child'}'s coins.`,
+            error: false,
+          }
         : { text: 'This chore was already reviewed.', error: true },
     );
   };
 
   const handleReject = (id: string, title: string) => {
+    setConfirm(null);
     const rejected = rejectChore(id);
     setNotice(
       rejected
@@ -53,15 +68,20 @@ export function ParentApprovalScreen() {
   };
 
   const handleApproveAll = () => {
+    setConfirm(null);
     const count = approveAllChores();
     setNotice(
       count > 0
-        ? { text: `Approved ${count} chore${count === 1 ? '' : 's'} — ${formatCoins(pendingRewards)} added to available coins.`, error: false }
+        ? {
+            text: `Approved ${count} chore${count === 1 ? '' : 's'} — ${formatCoins(pendingRewards)} added to available coins.`,
+            error: false,
+          }
         : { text: 'No chores waiting for approval.', error: true },
     );
   };
 
   const handleRejectAll = () => {
+    setConfirm(null);
     const count = rejectAllChores();
     setNotice(
       count > 0
@@ -70,61 +90,100 @@ export function ParentApprovalScreen() {
     );
   };
 
-  return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <ScreenHeader
-          title="Parent Approval"
-          subtitle="Review submitted chores and pay out rewards"
-        />
+  const confirmCopy = (() => {
+    if (!confirm) return null;
+    if (confirm.type === 'approve_all') {
+      return {
+        title: 'Approve all chores?',
+        message: `Pay out ${formatCoins(pendingRewards)} for ${pendingChores.length} pending chore${pendingChores.length === 1 ? '' : 's'}?`,
+        confirmLabel: 'Approve all',
+        destructive: false,
+        icon: 'check-decagram-outline' as const,
+        onConfirm: handleApproveAll,
+      };
+    }
+    if (confirm.type === 'reject_all') {
+      return {
+        title: 'Reject all pending chores?',
+        message: `All ${pendingChores.length} pending chore${pendingChores.length === 1 ? '' : 's'} will return to the child's To Do list with no reward.`,
+        confirmLabel: 'Reject all',
+        destructive: true,
+        icon: 'close-circle-outline' as const,
+        onConfirm: handleRejectAll,
+      };
+    }
+    return {
+      title: `Reject "${confirm.title}"?`,
+      message: 'This chore will return to the child’s To Do list and no reward will be added.',
+      confirmLabel: 'Reject chore',
+      destructive: true,
+      icon: 'close-circle-outline' as const,
+      onConfirm: () => handleReject(confirm.id, confirm.title),
+    };
+  })();
 
-        <View style={styles.balanceStrip}>
+  if (isLoading) {
+    return (
+      <ScreenContainer>
+        <LoadingView message="Loading chore approvals..." />
+      </ScreenContainer>
+    );
+  }
+
+  return (
+    <ScreenContainer>
+      <ScreenHeader
+        title="Parent Approval"
+        subtitle="Review submitted chores and pay out rewards"
+        icon="clipboard-check-outline"
+        tint={colors.warningLight}
+        iconColor={colors.warningDark}
+      />
+
+      <View style={styles.balanceStrip}>
+        <View style={styles.balanceLeft}>
+          <MaterialCommunityIcons name="wallet-outline" size={22} color={colors.primaryDark} />
           <View>
             <Text style={styles.balanceLabel}>{user?.childName ?? 'Child'}'s available coins</Text>
             <Text style={styles.balanceAmount}>{formatCoins(balance)}</Text>
           </View>
-          <View style={styles.pendingBadge}>
-            <Text style={styles.pendingBadgeText}>{pendingChores.length} Pending</Text>
-          </View>
         </View>
+        <View style={styles.pendingBadge}>
+          <Text style={styles.pendingBadgeText}>{pendingChores.length} Pending</Text>
+        </View>
+      </View>
 
-        {notice ? (
-          <View
-            style={[
-              styles.notice,
-              { backgroundColor: notice.error ? colors.negativeLight : colors.successLight },
-            ]}
-          >
-            <Text
-              style={[styles.noticeText, notice.error && styles.noticeError]}
-              accessibilityRole="alert"
-            >
-              {notice.text}
-            </Text>
-          </View>
-        ) : null}
+      {notice ? (
+        <FeedbackBanner message={notice.text} tone={notice.error ? 'error' : 'success'} />
+      ) : null}
 
+      <View>
         <SectionTitle title="Completed chores" />
         {pendingChores.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyEmoji}>🎉</Text>
-            <Text style={styles.emptyTitle}>All caught up!</Text>
-            <Text style={styles.emptyBody}>
-              No completed chores are waiting for approval right now.
-            </Text>
-          </View>
+          <EmptyState
+            emoji="🎉"
+            title="All caught up!"
+            description="No completed chores are waiting for approval right now."
+            tint={colors.successLight}
+          />
         ) : (
           <>
             <View style={styles.bulkRow}>
               <View style={styles.actionCell}>
                 <ActionButton
                   label="Approve All"
+                  icon="check-all"
                   variant="success"
-                  onPress={handleApproveAll}
+                  onPress={() => setConfirm({ type: 'approve_all' })}
                 />
               </View>
               <View style={styles.actionCell}>
-                <ActionButton label="Reject All" variant="warning" onPress={handleRejectAll} />
+                <ActionButton
+                  label="Reject All"
+                  icon="close-circle-outline"
+                  variant="warning"
+                  onPress={() => setConfirm({ type: 'reject_all' })}
+                />
               </View>
             </View>
 
@@ -151,24 +210,32 @@ export function ParentApprovalScreen() {
 
                     <View style={styles.rewardRow}>
                       <View style={styles.statusBadge}>
+                        <MaterialCommunityIcons name="clock-alert-outline" size={14} color={colors.warningDark} />
                         <Text style={styles.statusText}>Pending Approval</Text>
                       </View>
-                      <Text style={styles.rewardText}>Reward {formatCoins(chore.reward)}</Text>
+                      <View style={styles.rewardPill}>
+                        <MaterialCommunityIcons name="hand-coin-outline" size={16} color={colors.successDark} />
+                        <Text style={styles.rewardText}>Reward {formatCoins(chore.reward)}</Text>
+                      </View>
                     </View>
 
                     <View style={styles.bulkRow}>
                       <View style={styles.actionCell}>
                         <ActionButton
                           label="Approve"
+                          icon="check"
                           variant="success"
+                          compact
                           onPress={() => handleApprove(chore.id, chore.title, chore.reward)}
                         />
                       </View>
                       <View style={styles.actionCell}>
                         <ActionButton
                           label="Reject"
+                          icon="close"
                           variant="warning"
-                          onPress={() => handleReject(chore.id, chore.title)}
+                          compact
+                          onPress={() => setConfirm({ type: 'reject', id: chore.id, title: chore.title })}
                         />
                       </View>
                     </View>
@@ -178,31 +245,38 @@ export function ParentApprovalScreen() {
             </View>
           </>
         )}
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+
+      <ConfirmDialog
+        visible={Boolean(confirmCopy)}
+        title={confirmCopy?.title ?? ''}
+        message={confirmCopy?.message ?? ''}
+        confirmLabel={confirmCopy?.confirmLabel}
+        icon={confirmCopy?.icon}
+        destructive={confirmCopy?.destructive}
+        onConfirm={confirmCopy?.onConfirm ?? (() => {})}
+        onCancel={() => setConfirm(null)}
+      />
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xxxl,
-    gap: spacing.lg,
-  },
   balanceStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
     backgroundColor: colors.primaryLight,
-    borderRadius: borderRadius.lg,
+    borderRadius: 18,
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.primary,
+  },
+  balanceLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
   },
   balanceLabel: {
@@ -214,11 +288,10 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: fontSizes.xxl,
     fontWeight: '800',
-    marginTop: spacing.xs,
   },
   pendingBadge: {
     backgroundColor: colors.warningLight,
-    borderRadius: borderRadius.pill,
+    borderRadius: 999,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderWidth: 1,
@@ -229,56 +302,20 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.sm,
     fontWeight: '800',
   },
-  notice: {
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.success,
-  },
-  noticeText: {
-    color: colors.successDark,
-    fontSize: fontSizes.sm,
-    fontWeight: '700',
-    lineHeight: 18,
-  },
-  noticeError: {
-    color: colors.negative,
-  },
-  emptyCard: {
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
-    padding: spacing.xxl,
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  emptyEmoji: {
-    fontSize: fontSizes.hero,
-  },
-  emptyTitle: {
-    color: colors.text,
-    fontSize: fontSizes.xl,
-    fontWeight: '800',
-  },
-  emptyBody: {
-    color: colors.muted,
-    fontSize: fontSizes.md,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
   bulkRow: {
     flexDirection: 'row',
     gap: spacing.sm,
+    flexWrap: 'wrap',
   },
   actionCell: {
     flex: 1,
+    minWidth: 135,
   },
   list: {
     gap: spacing.md,
   },
   card: {
-    borderRadius: borderRadius.lg,
+    borderRadius: 18,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: 1,
@@ -287,11 +324,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.md,
+    flexWrap: 'wrap',
   },
   emojiBadge: {
     width: 44,
     height: 44,
-    borderRadius: borderRadius.md,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -300,6 +338,7 @@ const styles = StyleSheet.create({
   },
   cardInfo: {
     flex: 1,
+    minWidth: 130,
     gap: spacing.xs,
   },
   title: {
@@ -316,11 +355,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
     backgroundColor: colors.warningLight,
-    borderRadius: borderRadius.pill,
+    borderRadius: 999,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
@@ -329,9 +372,20 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.xs,
     fontWeight: '800',
   },
+  rewardPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.surface,
+    borderRadius: 999,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   rewardText: {
     color: colors.successDark,
-    fontSize: fontSizes.md,
+    fontSize: fontSizes.sm,
     fontWeight: '800',
   },
 });

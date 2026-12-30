@@ -13,7 +13,13 @@ export function SectionTitle({ title, actionLabel, onAction }: SectionTitleProps
     <View style={styles.container}>
       <Text style={styles.title}>{title}</Text>
       {actionLabel && onAction ? (
-        <Pressable onPress={onAction} hitSlop={8}>
+        <Pressable
+          onPress={onAction}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+          style={styles.actionButton}
+        >
           <Text style={styles.action}>{actionLabel}</Text>
         </Pressable>
       ) : null}
@@ -33,9 +39,14 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.xl,
     fontWeight: '800',
   },
+  actionButton: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+  },
   action: {
     color: colors.primary,
     fontSize: fontSizes.md,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 });

@@ -1,13 +1,11 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ActionButton, AuthField, ScreenHeader } from '../components';
+import { ActionButton, AuthField, FeedbackBanner, ScreenContainer, ScreenHeader } from '../components';
 import { useAuth } from '../context';
 import type { AuthStackParamList } from '../navigation/types';
 import {
-  borderRadius,
   colors,
   fontSizes,
   spacing,
@@ -31,98 +29,106 @@ export function LoginScreen({ navigation, route }: LoginScreenProps) {
     if (nextErrors.email || nextErrors.password) return;
 
     setSubmitting(true);
-    const result = await login(email, password);
-    setSubmitting(false);
-
-    if (!result.ok) {
-      setFormError(result.error);
-      return;
+    try {
+      const result = await login(email, password);
+      if (!result.ok) {
+        setFormError(result.error);
+      }
+      // Auth state switches navigation to the main app automatically.
+    } finally {
+      setSubmitting(false);
     }
-    // Auth state switches navigation to the main app automatically.
   };
 
   const hasFieldErrors = Boolean(errors.email || errors.password);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+    <ScreenContainer hasInputs contentStyle={styles.content}>
+      <View style={styles.mascot}>
+        <Text style={styles.mascotText}>🐷</Text>
+      </View>
+      <ScreenHeader
+        title="Welcome back!"
+        subtitle="Log in to keep growing your money."
+        icon="login-variant"
+        tint={colors.primaryLight}
+      />
+
+      <View style={styles.form}>
+        <AuthField
+          label="Email"
+          value={email}
+          onChangeText={(value) => {
+            setEmail(value);
+            if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
+            setFormError(null);
+          }}
+          placeholder="alex@kidfin.app"
+          icon="email-outline"
+          keyboardType="email-address"
+          returnKeyType="next"
+          textContentType="emailAddress"
+          autoCapitalize="none"
+          error={errors.email}
+          onSubmitEditing={handleLogin}
+        />
+        <AuthField
+          label="Password"
+          value={password}
+          onChangeText={(value) => {
+            setPassword(value);
+            if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
+            setFormError(null);
+          }}
+          placeholder="Enter your password"
+          icon="lock-outline"
+          secureTextEntry
+          showPasswordToggle
+          returnKeyType="go"
+          textContentType="password"
+          autoCapitalize="none"
+          error={errors.password}
+          onSubmitEditing={handleLogin}
+        />
+
+        {formError ? (
+          <FeedbackBanner message={formError} tone="error" />
+        ) : hasFieldErrors ? (
+          <FeedbackBanner message="Please fix the highlighted fields to log in." tone="error" />
+        ) : (
+          <View style={styles.hintRow}>
+            <Text style={styles.hint}>💡 Use the email and password you registered with.</Text>
+          </View>
+        )}
+
+        <ActionButton
+          label={submitting ? 'Logging in...' : 'Log In'}
+          icon="login"
+          loading={submitting}
+          onPress={handleLogin}
+        />
+      </View>
+
+      <Pressable
+        onPress={() => navigation.navigate('Register')}
+        style={styles.link}
+        accessibilityRole="button"
       >
-        <View style={styles.mascot}>
-          <Text style={styles.mascotText}>🐷</Text>
-        </View>
-        <ScreenHeader title="Welcome back!" subtitle="Log in to keep growing your money." />
-
-        <View style={styles.form}>
-          <AuthField
-            label="Email"
-            value={email}
-            onChangeText={(value) => {
-              setEmail(value);
-              if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
-              setFormError(null);
-            }}
-            placeholder="alex@kidfin.app"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            error={errors.email}
-          />
-          <AuthField
-            label="Password"
-            value={password}
-            onChangeText={(value) => {
-              setPassword(value);
-              if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
-              setFormError(null);
-            }}
-            placeholder="Enter your password"
-            secureTextEntry
-            showPasswordToggle
-            autoCapitalize="none"
-            error={errors.password}
-          />
-
-          {formError ? (
-            <Text style={styles.summaryError} accessibilityRole="alert">
-              {formError}
-            </Text>
-          ) : hasFieldErrors ? (
-            <Text style={styles.summaryError} accessibilityRole="alert">
-              Please fix the highlighted fields to log in.
-            </Text>
-          ) : (
-            <Text style={styles.hint}>Use the email and password you registered with.</Text>
-          )}
-
-          <ActionButton
-            label={submitting ? 'Logging in...' : 'Log In'}
-            onPress={handleLogin}
-            disabled={submitting}
-          />
-        </View>
-
-        <Pressable onPress={() => navigation.navigate('Register')} style={styles.link}>
-          <Text style={styles.linkText}>New to KidFin? Create an account</Text>
-        </Pressable>
-        <Pressable onPress={() => navigation.navigate('Welcome')} style={styles.link}>
-          <Text style={styles.backLink}>← Back to Welcome</Text>
-        </Pressable>
-      </ScrollView>
-    </SafeAreaView>
+        <Text style={styles.linkText}>New to KidFin? Create an account →</Text>
+      </Pressable>
+      <Pressable
+        onPress={() => navigation.navigate('Welcome')}
+        style={styles.link}
+        accessibilityRole="button"
+      >
+        <Text style={styles.backLink}>← Back to Welcome</Text>
+      </Pressable>
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
   content: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xxxl,
     gap: spacing.lg,
   },
   mascot: {
@@ -133,35 +139,40 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentLight,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.accent,
   },
   mascotText: {
     fontSize: fontSizes.title,
   },
   form: {
     backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
+    borderRadius: 24,
     padding: spacing.lg,
     gap: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  summaryError: {
-    color: colors.negative,
-    fontSize: fontSizes.md,
-    fontWeight: '800',
+  hintRow: {
+    backgroundColor: colors.primaryLight,
+    borderRadius: 12,
+    padding: spacing.md,
   },
   hint: {
-    color: colors.muted,
+    color: colors.primaryDark,
     fontSize: fontSizes.sm,
+    fontWeight: '600',
   },
   link: {
     alignItems: 'center',
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   linkText: {
     color: colors.primary,
     fontSize: fontSizes.md,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   backLink: {
     color: colors.muted,

@@ -1,8 +1,8 @@
 import { DefaultTheme, NavigationContainer, type Theme } from '@react-navigation/native';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { useAuth } from '../context';
-import { colors, fontSizes, spacing, theme } from '../utilities';
+import { LoadingView } from '../components';
+import { useAuth, useKidFin } from '../context';
+import { colors, theme } from '../utilities';
 import { AuthStack } from './AuthStack';
 import { MainStack } from './MainStack';
 
@@ -19,15 +19,16 @@ const navigationTheme: Theme = {
 };
 
 export function AppNavigator() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
+  const { isLoading: moneyLoading } = useKidFin();
 
   return (
     <NavigationContainer theme={navigationTheme}>
-      {isLoading ? (
-        <View style={styles.loading}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Loading KidFin...</Text>
-        </View>
+      {authLoading || (user && moneyLoading) ? (
+        <LoadingView
+          fullScreen
+          message={authLoading ? 'Opening KidFin...' : 'Loading your coins...'}
+        />
       ) : user ? (
         <MainStack />
       ) : (
@@ -36,18 +37,3 @@ export function AppNavigator() {
     </NavigationContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
-  },
-  loadingText: {
-    color: colors.text,
-    fontSize: fontSizes.lg,
-    fontWeight: '700',
-  },
-});

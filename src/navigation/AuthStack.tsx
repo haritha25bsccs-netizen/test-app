@@ -14,7 +14,7 @@ export function AuthStack() {
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.primary,
         headerTitleStyle: { color: colors.text, fontWeight: '800' },
-        headerShadowVisible: false,
+        headerTitleAlign: 'center',
       }}
     >
       <Stack.Screen

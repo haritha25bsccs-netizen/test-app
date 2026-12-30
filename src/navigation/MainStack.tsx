@@ -24,7 +24,7 @@ export function MainStack() {
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.primary,
         headerTitleStyle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
-        headerShadowVisible: false,
+        headerTitleAlign: 'center',
       }}
     >
       <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
