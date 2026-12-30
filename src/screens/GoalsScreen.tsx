@@ -24,6 +24,7 @@ import {
   getGoalProgress,
   spacing,
   validateGoalInput,
+  validateSavingsAmount,
   type GoalInputErrors,
 } from '../utilities';
 
@@ -63,18 +64,14 @@ export function GoalsScreen() {
   };
 
   const handleSaveGoal = () => {
-    const { errors: nextErrors, parsedTarget } = validateGoalInput({
-      title,
-      target,
-      emoji,
-      targetDate,
-    });
+    const editingGoal = editingId ? goals.find((item) => item.id === editingId) : undefined;
+    const { errors: nextErrors, parsedTarget } = validateGoalInput(
+      { title, target, emoji, targetDate },
+      { existingTargetDate: editingGoal?.targetDate },
+    );
 
-    if (editingId) {
-      const goal = goals.find((item) => item.id === editingId);
-      if (goal && parsedTarget !== undefined && parsedTarget < goal.saved) {
-        nextErrors.target = `Target cannot be less than already saved (${formatCoins(goal.saved)}).`;
-      }
+    if (editingGoal && parsedTarget !== undefined && parsedTarget < editingGoal.saved) {
+      nextErrors.target = `Target cannot be less than already saved (${formatCoins(editingGoal.saved)}).`;
     }
 
     if (Object.values(nextErrors).some(Boolean) || parsedTarget === undefined) {
@@ -122,22 +119,13 @@ export function GoalsScreen() {
   const handleAllocate = (goalId: string) => {
     const goal = goals.find((item) => item.id === goalId);
     if (!goal) return;
-    const raw = (amounts[goalId] ?? '5').trim();
-    const amount = Number(raw);
-    if (!raw || !Number.isFinite(amount) || amount <= 0) {
-      setMessage({ text: 'Enter a valid coin amount to allocate.', error: true });
-      return;
-    }
-    if (amount > balance) {
-      setMessage({
-        text: `You only have ${formatCoins(balance)} available. You cannot allocate more than you have.`,
-        error: true,
-      });
-      return;
-    }
-    const remaining = Math.max(0, goal.target - goal.saved);
-    if (amount > remaining) {
-      setMessage({ text: `Only ${formatCoins(remaining)} left to reach this goal.`, error: true });
+    const { amount, error } = validateSavingsAmount(
+      amounts[goalId] ?? '',
+      balance,
+      Math.max(0, goal.target - goal.saved),
+    );
+    if (error || amount === undefined) {
+      setMessage({ text: error ?? 'Enter a valid coin amount to allocate.', error: true });
       return;
     }
 

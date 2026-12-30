@@ -1,4 +1,4 @@
-import { formatCoins } from './format';
+import { formatCoins, isValidISODate, localDateISO } from './format';
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const COIN_AMOUNT_REGEX = /^\d+(\.\d{1,2})?$/;
@@ -163,9 +163,10 @@ export type GoalInputErrors = {
   targetDate?: string;
 };
 
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-
-export function validateGoalInput(input: GoalInput): {
+export function validateGoalInput(
+  input: GoalInput,
+  options: { existingTargetDate?: string } = {},
+): {
   errors: GoalInputErrors;
   parsedTarget?: number;
 } {
@@ -188,17 +189,15 @@ export function validateGoalInput(input: GoalInput): {
 
   if (!dateTrimmed) {
     errors.targetDate = 'Please enter a target date (YYYY-MM-DD).';
-  } else if (!DATE_REGEX.test(dateTrimmed)) {
+  } else if (!/^\d{4}-\d{2}-\d{2}$/.test(dateTrimmed)) {
     errors.targetDate = 'Use date format YYYY-MM-DD (for example 2026-12-31).';
-  } else {
-    const date = new Date(`${dateTrimmed}T00:00:00`);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    if (Number.isNaN(date.getTime())) {
-      errors.targetDate = 'That date is not valid.';
-    } else if (date < today) {
-      errors.targetDate = 'Target date cannot be in the past.';
-    }
+  } else if (!isValidISODate(dateTrimmed)) {
+    errors.targetDate = 'That date is not valid.';
+  } else if (
+    dateTrimmed < localDateISO(new Date()) &&
+    dateTrimmed !== options.existingTargetDate
+  ) {
+    errors.targetDate = 'Target date cannot be in the past.';
   }
 
   return { errors, parsedTarget: errors.target ? undefined : Number(targetTrimmed) };

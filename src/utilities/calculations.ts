@@ -1,4 +1,6 @@
-import type { Chore, Goal, Transaction } from '../context/types';
+import type { Chore, Goal, Transaction, TransactionKind } from '../context/types';
+
+export type { TransactionKind };
 
 /**
  * Virtual educational interest settings.
@@ -54,24 +56,32 @@ export function getGoalProgress(goal: Goal): number {
 }
 
 export function getTotalSaved(goals: Goal[]): number {
-  return goals.reduce((sum, goal) => sum + goal.saved, 0);
+  return roundCoins(goals.reduce((sum, goal) => sum + goal.saved, 0));
 }
 
-export type TransactionKind =
-  | 'earned'
-  | 'saved'
-  | 'spent'
-  | 'interest'
-  | 'parent_match'
-  | 'refund';
+const VALID_KINDS: TransactionKind[] = [
+  'earned',
+  'saved',
+  'spent',
+  'interest',
+  'parent_match',
+  'refund',
+];
 
 export function getTransactionKind(transaction: Transaction): TransactionKind {
+  // Explicit kind is authoritative; fall back to title heuristics for legacy stored data.
+  if (transaction.kind && VALID_KINDS.includes(transaction.kind)) {
+    return transaction.kind;
+  }
+
   const title = transaction.title.toLowerCase();
-  if (title.includes('interest')) return 'interest';
+  if (transaction.amount >= 0) {
+    if (title.includes('interest')) return 'interest';
+    if (title.startsWith('goal deleted:')) return 'refund';
+    return 'earned';
+  }
   if (title.includes('parent match')) return 'parent_match';
   if (title.startsWith('saved for ')) return 'saved';
-  if (title.startsWith('goal deleted:')) return 'refund';
-  if (transaction.amount >= 0) return 'earned';
   return 'spent';
 }
 

@@ -70,7 +70,6 @@ export function LoginScreen({ navigation, route }: LoginScreenProps) {
           textContentType="emailAddress"
           autoCapitalize="none"
           error={errors.email}
-          onSubmitEditing={handleLogin}
         />
         <AuthField
           label="Password"

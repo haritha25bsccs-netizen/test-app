@@ -1,3 +1,18 @@
+export type AuthUser = {
+  childName: string;
+  parentName: string;
+  email: string;
+};
+
+export type RegisterDetails = {
+  childName: string;
+  parentName: string;
+  email: string;
+  password: string;
+};
+
+export type AuthResult = { ok: true; user: AuthUser } | { ok: false; error: string };
+
 export type ChoreStatus = 'todo' | 'pending' | 'approved';
 
 export type Chore = {
@@ -18,11 +33,21 @@ export type Goal = {
   targetDate: string;
 };
 
+export type TransactionKind =
+  | 'earned'
+  | 'saved'
+  | 'spent'
+  | 'interest'
+  | 'parent_match'
+  | 'refund';
+
 export type Transaction = {
   id: string;
   title: string;
   amount: number;
   date: string;
+  /** Explicit classification so free-form descriptions never corrupt summaries. */
+  kind?: TransactionKind;
 };
 
 export type MoneyContextValue = {

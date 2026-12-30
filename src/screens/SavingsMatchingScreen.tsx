@@ -50,7 +50,7 @@ export function SavingsMatchingScreen() {
   } | null>(null);
 
   const totalSaved = getTotalSaved(goals);
-  const selectedGoal = goals.find((goal) => goal.id === selectedGoalId) ?? null;
+  const selectedGoal = goals.find((goal) => goal.id === selectedGoalId) ?? goals[0] ?? null;
 
   const validateAmount = (goalId: string, raw: string): { amount?: number; error?: string } => {
     const goal = goals.find((item) => item.id === goalId);
@@ -164,7 +164,7 @@ export function SavingsMatchingScreen() {
           <View style={styles.list}>
             {goals.map((goal, index) => {
               const progress = getGoalProgress(goal);
-              const selected = goal.id === selectedGoalId;
+              const selected = goal.id === selectedGoal?.id;
               const remaining = Math.max(0, roundCoins(goal.target - goal.saved));
               const tint = goalTints[index % goalTints.length];
               return (

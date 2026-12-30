@@ -41,7 +41,7 @@ export function SaveMoneyScreen() {
   const [amount, setAmount] = useState('5');
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
 
-  const selectedGoal = goals.find((goal) => goal.id === selectedGoalId) ?? null;
+  const selectedGoal = goals.find((goal) => goal.id === selectedGoalId) ?? goals[0] ?? null;
   const totalSaved = getTotalSaved(goals);
 
   const handleSave = () => {
@@ -112,7 +112,7 @@ export function SaveMoneyScreen() {
         ) : (
           <View style={styles.goalList}>
             {goals.map((goal, index) => {
-              const selected = goal.id === selectedGoalId;
+              const selected = goal.id === selectedGoal?.id;
               const tint = goalTints[index % goalTints.length];
               return (
                 <Pressable

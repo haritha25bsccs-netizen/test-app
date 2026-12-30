@@ -1,7 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ComponentType } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChoresScreen, GoalsScreen, HomeScreen, ProfileScreen } from '../screens';
 import { borderRadius, colors } from '../utilities';
@@ -11,14 +12,40 @@ const Tab = createBottomTabNavigator<RootTabParamList>();
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
-const tabs: { name: keyof RootTabParamList; label: string; icon: IconName; activeIcon: IconName }[] = [
-  { name: 'Home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
-  { name: 'Chores', label: 'Chores', icon: 'clipboard-list-outline', activeIcon: 'clipboard-check' },
-  { name: 'Goals', label: 'Goals', icon: 'piggy-bank-outline', activeIcon: 'piggy-bank' },
-  { name: 'Profile', label: 'Profile', icon: 'account-circle-outline', activeIcon: 'account-circle' },
+const tabs: {
+  name: keyof RootTabParamList;
+  label: string;
+  icon: IconName;
+  activeIcon: IconName;
+  component: ComponentType;
+}[] = [
+  { name: 'Home', label: 'Home', icon: 'home-outline', activeIcon: 'home', component: HomeScreen },
+  {
+    name: 'Chores',
+    label: 'Chores',
+    icon: 'clipboard-list-outline',
+    activeIcon: 'clipboard-check',
+    component: ChoresScreen,
+  },
+  {
+    name: 'Goals',
+    label: 'Goals',
+    icon: 'piggy-bank-outline',
+    activeIcon: 'piggy-bank',
+    component: GoalsScreen,
+  },
+  {
+    name: 'Profile',
+    label: 'Profile',
+    icon: 'account-circle-outline',
+    activeIcon: 'account-circle',
+    component: ProfileScreen,
+  },
 ];
 
 export function MainTabs() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tab.Navigator
       screenOptions={{
@@ -28,8 +55,8 @@ export function MainTabs() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          height: 64,
-          paddingBottom: 6,
+          height: 60 + insets.bottom,
+          paddingBottom: Math.max(6, insets.bottom),
           paddingTop: 6,
         },
         tabBarLabelStyle: {
@@ -41,10 +68,11 @@ export function MainTabs() {
         },
       }}
     >
-      {tabs.map(({ name, label, icon, activeIcon }) => (
+      {tabs.map(({ name, label, icon, activeIcon, component }) => (
         <Tab.Screen
           key={name}
           name={name}
+          component={component}
           options={{
             title: label,
             tabBarIcon: ({ color, size, focused }) => (
@@ -57,20 +85,7 @@ export function MainTabs() {
               </View>
             ),
           }}
-        >
-          {() => {
-            switch (name) {
-              case 'Home':
-                return <HomeScreen />;
-              case 'Chores':
-                return <ChoresScreen />;
-              case 'Goals':
-                return <GoalsScreen />;
-              case 'Profile':
-                return <ProfileScreen />;
-            }
-          }}
-        </Tab.Screen>
+        />
       ))}
     </Tab.Navigator>
   );
