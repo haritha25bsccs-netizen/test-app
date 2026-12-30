@@ -275,6 +275,52 @@ export function MoneyProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const addParentMatch = useCallback((goalId: string, amount: number): boolean => {
+    const goal = stateRef.current.goals.find((item) => item.id === goalId);
+    const requested = safeAmount(amount);
+    if (!goal || requested <= 0) return false;
+    if (requested > stateRef.current.balance) return false;
+
+    const remaining = round(goal.target - goal.saved);
+    const contribution = round(Math.min(requested, remaining, stateRef.current.balance));
+    if (contribution <= 0 || contribution !== requested) return false;
+
+    const matchKey = `parent-match:${goalId}:${contribution.toFixed(2)}`;
+    if (stateRef.current.transactions.some((item) => item.id === matchKey)) return false;
+
+    const tx: Transaction = {
+      id: matchKey,
+      title: `Parent match for ${goal.title}`,
+      amount: -contribution,
+      date: new Date().toISOString(),
+    };
+
+    setState((current) => {
+      const currentGoal = current.goals.find((item) => item.id === goalId);
+      if (!currentGoal || contribution <= 0) return current;
+      if (current.transactions.some((item) => item.id === matchKey)) return current; // prevent duplicate
+
+      const currentRemaining = round(currentGoal.target - currentGoal.saved);
+      const actual = round(Math.min(contribution, currentRemaining, current.balance));
+      if (actual <= 0 || actual !== contribution) return current;
+
+      return {
+        ...current,
+        balance: clampNonNegative(round(current.balance - actual)),
+        goals: current.goals.map((item) =>
+          item.id === goalId ? { ...item, saved: round(item.saved + actual) } : item,
+        ),
+        transactions: addTransaction(current.transactions, {
+          ...tx,
+          amount: -actual,
+          title: `Parent match for ${currentGoal.title}`,
+        }),
+      };
+    });
+
+    return true;
+  }, []);
+
   const addGoal = useCallback((title: string, target: number, emoji: string, targetDate: string) => {
     const trimmed = title.trim();
     const trimmedEmoji = emoji.trim();
@@ -441,6 +487,7 @@ export function MoneyProvider({ children }: { children: ReactNode }) {
       addGoal,
       updateGoal,
       deleteGoal,
+      addParentMatch,
       spendCoins,
       claimInterest,
       resetDemoData,
@@ -457,6 +504,7 @@ export function MoneyProvider({ children }: { children: ReactNode }) {
       addGoal,
       updateGoal,
       deleteGoal,
+      addParentMatch,
       spendCoins,
       claimInterest,
       resetDemoData,
@@ -477,6 +525,8 @@ export function useMoney(): KidFinContextValue {
 // Backward-compatible aliases used across the existing app.
 export const KidFinProvider = MoneyProvider;
 export const useKidFin = useMoney;
+
+
 
 
 

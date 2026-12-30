@@ -1,4 +1,4 @@
-export type ChoreStatus = 'todo' | 'pending' | 'approved';
+﻿export type ChoreStatus = 'todo' | 'pending' | 'approved';
 
 export type Chore = {
   id: string;
@@ -45,6 +45,7 @@ export type MoneyContextValue = {
     updates: { title: string; target: number; emoji: string; targetDate: string },
   ) => void;
   deleteGoal: (id: string) => void;
+  addParentMatch: (goalId: string, amount: number) => boolean;
   spendCoins: (amount: number, title: string) => boolean;
   claimInterest: () => number;
   resetDemoData: () => void;
@@ -52,3 +53,4 @@ export type MoneyContextValue = {
 
 // Backward-compatible alias.
 export type KidFinContextValue = MoneyContextValue;
+
