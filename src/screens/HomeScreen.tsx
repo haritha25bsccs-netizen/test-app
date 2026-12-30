@@ -1,4 +1,4 @@
-import { useNavigation, type NavigationProp } from '@react-navigation/native';
+﻿import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -66,6 +66,15 @@ const cardRows = [
       route: 'ParentDashboard' as const,
     },
   ],
+  [
+    {
+      title: 'History',
+      subtitle: 'See all coin activity',
+      icon: 'history' as const,
+      accent: colors.accentLight,
+      route: 'History' as const,
+    },
+  ],
 ];
 
 export function HomeScreen() {
@@ -79,7 +88,7 @@ export function HomeScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ScreenHeader
-          title={`Hi, ${user?.childName ?? 'friend'} 👋`}
+          title={`Hi, ${user?.childName ?? 'friend'} ðŸ‘‹`}
           subtitle="Your KidFin dashboard"
         />
 
@@ -230,3 +239,4 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
 });
+

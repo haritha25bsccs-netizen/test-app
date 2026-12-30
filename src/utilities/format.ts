@@ -1,4 +1,4 @@
-export const COIN_SYMBOL = '🪙';
+﻿export const COIN_SYMBOL = 'ðŸª™';
 
 export function formatCoins(amount: number): string {
   const sign = amount < 0 ? '-' : '';
@@ -15,6 +15,20 @@ export function formatDate(isoDate: string): string {
     return isoDate;
   }
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+export function formatDateTime(isoDate: string): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) {
+    return isoDate;
+  }
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 }
 
 export function daysAgoISO(days: number): string {
@@ -36,3 +50,4 @@ export function formatTargetDate(isoDate: string): string {
   }
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
+

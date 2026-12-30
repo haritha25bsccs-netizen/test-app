@@ -1,6 +1,7 @@
 ﻿import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import {
+  HistoryScreen,
   InterestScreen,
   ParentApprovalScreen,
   ParentDashboardScreen,
@@ -52,7 +53,9 @@ export function MainStack() {
         component={SavingsMatchingScreen}
         options={{ title: 'Savings Matching' }}
       />
+      <Stack.Screen name="History" component={HistoryScreen} options={{ title: 'History' }} />
     </Stack.Navigator>
   );
 }
+
 

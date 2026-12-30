@@ -19,5 +19,7 @@ export type MainStackParamList = {
   ParentDashboard: undefined;
   ParentApproval: undefined;
   SavingsMatching: undefined;
+  History: undefined;
 };
+
 
