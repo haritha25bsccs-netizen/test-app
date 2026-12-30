@@ -10,6 +10,7 @@ import {
 import {
   calculateInterest,
   daysAgoISO,
+  daysFromNowISO,
   getTotalSaved,
 } from '../utilities';
 import type { KidFinContextValue, Transaction } from './types';
@@ -79,8 +80,10 @@ function createInitialState(): KidFinState {
       },
     ],
     goals: [
-      { id: 'goal-1', title: 'New bike', emoji: '🚲', target: 150, saved: 65 },
-      { id: 'goal-2', title: 'Game controller', emoji: '🎮', target: 80, saved: 20 },
+      { id: 'goal-1', title: 'Bicycle', emoji: '🚲', target: 150, saved: 65, targetDate: daysFromNowISO(90) },
+      { id: 'goal-2', title: 'Toy', emoji: '🧸', target: 30, saved: 10, targetDate: daysFromNowISO(30) },
+      { id: 'goal-3', title: 'Story book', emoji: '📚', target: 20, saved: 8, targetDate: daysFromNowISO(21) },
+      { id: 'goal-4', title: 'School Bag', emoji: '🎒', target: 45, saved: 15, targetDate: daysFromNowISO(45) },
     ],
     transactions: [
       makeTransaction('Weekly allowance', 10),
@@ -217,9 +220,25 @@ export function KidFinProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const addGoal = useCallback((title: string, target: number) => {
+  const addGoal = useCallback((title: string, target: number, emoji: string, targetDate: string) => {
     const trimmed = title.trim();
-    if (!trimmed || !Number.isFinite(target) || target <= 0) return;
+    const trimmedEmoji = emoji.trim();
+    const trimmedDate = targetDate.trim();
+    const parsedDate = new Date(`${trimmedDate}T00:00:00`);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (
+      !trimmed ||
+      !Number.isFinite(target) ||
+      target <= 0 ||
+      !trimmedEmoji ||
+      !trimmedDate ||
+      Number.isNaN(parsedDate.getTime()) ||
+      parsedDate < today
+    ) {
+      return;
+    }
 
     setState((current) => ({
       ...current,
@@ -228,9 +247,10 @@ export function KidFinProvider({ children }: { children: ReactNode }) {
         {
           id: `goal-${Date.now()}`,
           title: trimmed,
-          emoji: '⭐',
+          emoji: trimmedEmoji,
           target: round(target),
           saved: 0,
+          targetDate: trimmedDate,
         },
       ],
     }));

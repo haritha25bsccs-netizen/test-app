@@ -148,3 +148,58 @@ export function validateSpendDescription(value: string): string | undefined {
   if (trimmed.length < 2) return 'Description is too short.';
   return undefined;
 }
+
+export type GoalInput = {
+  title: string;
+  target: string;
+  emoji: string;
+  targetDate: string;
+};
+
+export type GoalInputErrors = {
+  title?: string;
+  target?: string;
+  emoji?: string;
+  targetDate?: string;
+};
+
+const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+export function validateGoalInput(input: GoalInput): {
+  errors: GoalInputErrors;
+  parsedTarget?: number;
+} {
+  const errors: GoalInputErrors = {};
+  const title = input.title.trim();
+  const emoji = input.emoji.trim();
+  const targetTrimmed = input.target.trim();
+  const dateTrimmed = input.targetDate.trim();
+
+  if (!title) errors.title = 'Please enter a goal name.';
+  else if (title.length < 2) errors.title = 'Goal name is too short.';
+
+  if (!targetTrimmed) {
+    errors.target = 'Please enter target coins.';
+  } else if (!COIN_AMOUNT_REGEX.test(targetTrimmed) || Number(targetTrimmed) <= 0) {
+    errors.target = 'Enter a valid target (numbers only, greater than 0).';
+  }
+
+  if (!emoji) errors.emoji = 'Please choose an emoji.';
+
+  if (!dateTrimmed) {
+    errors.targetDate = 'Please enter a target date (YYYY-MM-DD).';
+  } else if (!DATE_REGEX.test(dateTrimmed)) {
+    errors.targetDate = 'Use date format YYYY-MM-DD (for example 2026-12-31).';
+  } else {
+    const date = new Date(`${dateTrimmed}T00:00:00`);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (Number.isNaN(date.getTime())) {
+      errors.targetDate = 'That date is not valid.';
+    } else if (date < today) {
+      errors.targetDate = 'Target date cannot be in the past.';
+    }
+  }
+
+  return { errors, parsedTarget: errors.target ? undefined : Number(targetTrimmed) };
+}

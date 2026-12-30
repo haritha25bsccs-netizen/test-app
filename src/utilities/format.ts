@@ -22,3 +22,17 @@ export function daysAgoISO(days: number): string {
   date.setDate(date.getDate() - days);
   return date.toISOString();
 }
+
+export function daysFromNowISO(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date.toISOString();
+}
+
+export function formatTargetDate(isoDate: string): string {
+  const date = new Date(`${isoDate.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(date.getTime())) {
+    return isoDate;
+  }
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
