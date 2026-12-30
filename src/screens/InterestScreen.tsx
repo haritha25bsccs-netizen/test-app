@@ -6,11 +6,13 @@ import { ActionButton, ScreenHeader, SectionTitle } from '../components';
 import { useKidFin } from '../context';
 import {
   borderRadius,
-  calculateInterest,
+  calculateCompoundInterest,
+  calculateSimpleInterest,
   colors,
   fontSizes,
   formatCoins,
   getTotalSaved,
+  DEFAULT_INTEREST_PERIODS,
   SAVINGS_INTEREST_RATE,
   spacing,
 } from '../utilities';
@@ -21,14 +23,22 @@ export function InterestScreen() {
 
   const totalSaved = getTotalSaved(goals);
   const eligible = Math.max(0, Math.round((totalSaved - interestClaimedOnSavings) * 100) / 100);
-  const pendingInterest = calculateInterest(eligible);
+  const pendingInterest = calculateSimpleInterest(eligible, {
+    rate: SAVINGS_INTEREST_RATE,
+    periods: DEFAULT_INTEREST_PERIODS,
+  });
+  const compoundExample = calculateCompoundInterest(eligible, {
+    rate: SAVINGS_INTEREST_RATE,
+    periods: DEFAULT_INTEREST_PERIODS,
+    compoundsPerPeriod: 12,
+  });
   const ratePercent = Math.round(SAVINGS_INTEREST_RATE * 100);
 
   const handleClaim = () => {
     const paid = claimInterest();
     setMessage(
       paid > 0
-        ? `🎉 You earned ${formatCoins(paid)} in interest! Added to your available coins.`
+        ? `?? You earned ${formatCoins(paid)} in virtual interest! Added to your available coins.`
         : 'No new savings yet. Add coins to a goal to start earning interest.',
     );
   };
@@ -38,15 +48,13 @@ export function InterestScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ScreenHeader
           title="Interest"
-          subtitle={`Earn ${ratePercent}% bonus coins on new savings`}
+          subtitle={`Earn ${ratePercent}% virtual bonus coins on new savings`}
         />
 
         <View style={styles.hero}>
-          <Text style={styles.heroLabel}>Ready to claim</Text>
+          <Text style={styles.heroLabel}>Ready to claim (virtual)</Text>
           <Text style={styles.heroAmount}>{formatCoins(pendingInterest)}</Text>
-          <Text style={styles.heroNote}>
-            Based on {formatCoins(eligible)} of new savings
-          </Text>
+          <Text style={styles.heroNote}>Based on {formatCoins(eligible)} of new savings</Text>
         </View>
 
         {message ? (
@@ -69,15 +77,24 @@ export function InterestScreen() {
           <SummaryRow label="Total savings" value={formatCoins(totalSaved)} />
           <SummaryRow label="Already rewarded" value={formatCoins(interestClaimedOnSavings)} />
           <SummaryRow label="New savings eligible" value={formatCoins(eligible)} />
-          <SummaryRow label="Interest earned all time" value={formatCoins(totalInterest)} />
+          <SummaryRow label="Virtual interest earned" value={formatCoins(totalInterest)} />
+        </View>
+
+        <SectionTitle title="How it's calculated" />
+        <View style={styles.card}>
+          <SummaryRow label="Virtual rate" value={`${ratePercent}%`} />
+          <SummaryRow label="Time period" value={`${DEFAULT_INTEREST_PERIODS} period`} />
+          <SummaryRow label="Simple interest" value={formatCoins(pendingInterest)} />
+          <SummaryRow label="Compound example (12x/period)" value={formatCoins(compoundExample)} />
         </View>
 
         <View style={styles.explainer}>
-          <Text style={styles.explainerTitle}>How interest works 🌱</Text>
+          <Text style={styles.explainerTitle}>Learning only ??</Text>
           <Text style={styles.explainerText}>
-            Every time you move new coins into a savings goal, KidFin rewards you with a{' '}
-            {ratePercent}% interest bonus. Tap "Claim Interest" to add those bonus coins to your
-            available balance.
+            KidFin uses virtual coins and a configurable interest rate/time period to teach how
+            savings can grow. Simple interest is calculated as principal x rate x periods.
+            Compound interest earns a little more because interest is added more often. No real
+            money is used.
           </Text>
         </View>
       </ScrollView>

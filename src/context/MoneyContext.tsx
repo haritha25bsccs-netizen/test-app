@@ -10,6 +10,8 @@ import {
 
 import {
   calculateInterest,
+  DEFAULT_INTEREST_RATE,
+  DEFAULT_INTEREST_PERIODS,
   daysAgoISO,
   daysFromNowISO,
   getTotalSaved,
@@ -401,14 +403,14 @@ export function MoneyProvider({ children }: { children: ReactNode }) {
       0,
       round(getTotalSaved(stateRef.current.goals) - stateRef.current.interestClaimedOnSavings),
     );
-    const interest = calculateInterest(eligible);
+    const interest = calculateInterest(eligible, { rate: DEFAULT_INTEREST_RATE, periods: DEFAULT_INTEREST_PERIODS });
     if (interest <= 0) return 0;
     const tx = makeTransaction('Savings interest', interest);
 
     setState((current) => {
       const totalSaved = getTotalSaved(current.goals);
       const currentEligible = Math.max(0, round(totalSaved - current.interestClaimedOnSavings));
-      const currentInterest = calculateInterest(currentEligible);
+      const currentInterest = calculateInterest(currentEligible, { rate: DEFAULT_INTEREST_RATE, periods: DEFAULT_INTEREST_PERIODS });
       if (currentInterest <= 0) return current;
 
       return {
@@ -475,6 +477,7 @@ export function useMoney(): KidFinContextValue {
 // Backward-compatible aliases used across the existing app.
 export const KidFinProvider = MoneyProvider;
 export const useKidFin = useMoney;
+
 
 
 
