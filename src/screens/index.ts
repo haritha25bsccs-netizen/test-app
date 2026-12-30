@@ -1,4 +1,4 @@
-export { ChoresScreen } from './ChoresScreen';
+﻿export { ChoresScreen } from './ChoresScreen';
 export { GoalsScreen } from './GoalsScreen';
 export { HomeScreen } from './HomeScreen';
 export { InterestScreen } from './InterestScreen';
@@ -8,5 +8,7 @@ export { ParentDashboardScreen } from './ParentDashboardScreen';
 export { ProfileScreen } from './ProfileScreen';
 export { RegisterScreen } from './RegisterScreen';
 export { SaveMoneyScreen } from './SaveMoneyScreen';
+export { SavingsMatchingScreen } from './SavingsMatchingScreen';
 export { SpendMoneyScreen } from './SpendMoneyScreen';
 export { WelcomeScreen } from './WelcomeScreen';
+

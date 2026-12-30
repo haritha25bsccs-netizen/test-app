@@ -1,10 +1,11 @@
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+﻿import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import {
   InterestScreen,
   ParentApprovalScreen,
   ParentDashboardScreen,
   SaveMoneyScreen,
+  SavingsMatchingScreen,
   SpendMoneyScreen,
 } from '../screens';
 import { colors, fontSizes } from '../utilities';
@@ -46,6 +47,12 @@ export function MainStack() {
         component={ParentApprovalScreen}
         options={{ title: 'Parent Approval' }}
       />
+      <Stack.Screen
+        name="SavingsMatching"
+        component={SavingsMatchingScreen}
+        options={{ title: 'Savings Matching' }}
+      />
     </Stack.Navigator>
   );
 }
+

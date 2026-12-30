@@ -1,4 +1,4 @@
-export type RootTabParamList = {
+﻿export type RootTabParamList = {
   Home: undefined;
   Chores: undefined;
   Goals: undefined;
@@ -18,4 +18,6 @@ export type MainStackParamList = {
   Interest: undefined;
   ParentDashboard: undefined;
   ParentApproval: undefined;
+  SavingsMatching: undefined;
 };
+

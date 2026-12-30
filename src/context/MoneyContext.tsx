@@ -1,4 +1,4 @@
-import {
+﻿import {
   createContext,
   useCallback,
   useContext,
@@ -100,10 +100,10 @@ function createInitialState(): MoneyState {
       },
     ],
     goals: [
-      { id: 'goal-1', title: 'Bicycle', emoji: '??', target: 150, saved: 65, targetDate: daysFromNowISO(90) },
-      { id: 'goal-2', title: 'Toy', emoji: '??', target: 30, saved: 10, targetDate: daysFromNowISO(30) },
-      { id: 'goal-3', title: 'Story book', emoji: '??', target: 20, saved: 8, targetDate: daysFromNowISO(21) },
-      { id: 'goal-4', title: 'School Bag', emoji: '??', target: 45, saved: 15, targetDate: daysFromNowISO(45) },
+      { id: 'goal-1', title: 'Bicycle', emoji: '🚲', target: 150, saved: 65, targetDate: daysFromNowISO(90) },
+      { id: 'goal-2', title: 'Toy', emoji: '🧸', target: 30, saved: 10, targetDate: daysFromNowISO(30) },
+      { id: 'goal-3', title: 'Story book', emoji: '📚', target: 20, saved: 8, targetDate: daysFromNowISO(21) },
+      { id: 'goal-4', title: 'School Bag', emoji: '🎒', target: 45, saved: 15, targetDate: daysFromNowISO(45) },
     ],
     transactions: [
       makeTransaction('Weekly allowance', 10),
@@ -477,6 +477,7 @@ export function useMoney(): KidFinContextValue {
 // Backward-compatible aliases used across the existing app.
 export const KidFinProvider = MoneyProvider;
 export const useKidFin = useMoney;
+
 
 
 
