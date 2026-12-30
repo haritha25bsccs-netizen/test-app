@@ -17,7 +17,9 @@ import {
   fontSizes,
   formatCoins,
   getGoalProgress,
+  getTotalSaved,
   spacing,
+  validateSavingsAmount,
 } from '../utilities';
 
 const QUICK_AMOUNTS = [5, 10, 20];
@@ -29,34 +31,30 @@ export function SaveMoneyScreen() {
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
 
   const selectedGoal = goals.find((goal) => goal.id === selectedGoalId) ?? null;
-  const parsedAmount = Number(amount);
+  const totalSaved = getTotalSaved(goals);
 
   const handleSave = () => {
     if (!selectedGoal) {
       setMessage({ text: 'Choose a savings goal first.', error: true });
       return;
     }
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      setMessage({ text: 'Enter a coin amount greater than 0.', error: true });
-      return;
-    }
-    if (parsedAmount > balance) {
-      setMessage({ text: 'You do not have enough available coins for that.', error: true });
-      return;
-    }
-    if (parsedAmount > selectedGoal.target - selectedGoal.saved) {
-      setMessage({
-        text: `Only ${formatCoins(selectedGoal.target - selectedGoal.saved)} left to reach this goal.`,
-        error: true,
-      });
+
+    const { amount: coinsToSave, error } = validateSavingsAmount(
+      amount,
+      balance,
+      Math.max(0, selectedGoal.target - selectedGoal.saved),
+    );
+    if (error || coinsToSave === undefined) {
+      setMessage({ text: error ?? 'Enter a valid coin amount.', error: true });
       return;
     }
 
-    addToGoal(selectedGoal.id, parsedAmount);
+    addToGoal(selectedGoal.id, coinsToSave);
     setMessage({
-      text: `Nice! You saved ${formatCoins(parsedAmount)} toward ${selectedGoal.title}.`,
+      text: `Nice! You moved ${formatCoins(coinsToSave)} from available coins into ${selectedGoal.title} savings.`,
       error: false,
     });
+    setAmount('');
   };
 
   return (
@@ -66,11 +64,18 @@ export function SaveMoneyScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader title="Save Money" subtitle="Move coins into a savings goal" />
+        <ScreenHeader title="Save Money" subtitle="Move coins from available into savings" />
 
         <View style={styles.balanceStrip}>
-          <Text style={styles.balanceLabel}>Available coins</Text>
-          <Text style={styles.balanceAmount}>{formatCoins(balance)}</Text>
+          <View style={styles.balanceItem}>
+            <Text style={styles.balanceLabel}>Available coins</Text>
+            <Text style={styles.balanceAmount}>{formatCoins(balance)}</Text>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.balanceItem}>
+            <Text style={styles.balanceLabel}>Total savings</Text>
+            <Text style={styles.balanceAmount}>{formatCoins(totalSaved)}</Text>
+          </View>
         </View>
 
         <SectionTitle title="Choose a goal" />
@@ -103,28 +108,34 @@ export function SaveMoneyScreen() {
           })}
         </View>
 
-        <SectionTitle title="How much?" />
+        <SectionTitle title="Enter coins to save" />
         <View style={styles.form}>
           <View style={styles.quickRow}>
-            {QUICK_AMOUNTS.map((value) => (
-              <Pressable
-                key={value}
-                onPress={() => {
-                  setAmount(String(value));
-                  setMessage(null);
-                }}
-                style={[
-                  styles.chip,
-                  parsedAmount === value && styles.chipSelected,
-                ]}
-              >
-                <Text style={styles.chipText}>{formatCoins(value)}</Text>
-              </Pressable>
-            ))}
+            {QUICK_AMOUNTS.map((value) => {
+              const affordable = value <= balance;
+              return (
+                <Pressable
+                  key={value}
+                  onPress={() => {
+                    setAmount(String(value));
+                    setMessage(null);
+                  }}
+                  disabled={!affordable}
+                  style={[
+                    styles.chip,
+                    amount === String(value) && styles.chipSelected,
+                    !affordable && styles.chipDisabled,
+                  ]}
+                >
+                  <Text style={styles.chipText}>{formatCoins(value)}</Text>
+                </Pressable>
+              );
+            })}
           </View>
+          <Text style={styles.inputLabel}>Amount (coins)</Text>
           <TextInput
-            style={styles.input}
-            placeholder="Custom amount"
+            style={[styles.input, message?.error && styles.inputError]}
+            placeholder="e.g. 10"
             placeholderTextColor={colors.muted}
             value={amount}
             onChangeText={(value) => {
@@ -141,7 +152,11 @@ export function SaveMoneyScreen() {
             >
               {message.text}
             </Text>
-          ) : null}
+          ) : (
+            <Text style={styles.hint}>
+              You can save up to {formatCoins(balance)} right now.
+            </Text>
+          )}
           <ActionButton label="Save Coins" variant="primary" onPress={handleSave} />
         </View>
       </ScrollView>
@@ -163,16 +178,25 @@ const styles = StyleSheet.create({
   balanceStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     backgroundColor: colors.primaryLight,
     borderRadius: borderRadius.lg,
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.primary,
+    gap: spacing.md,
+  },
+  balanceItem: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  divider: {
+    width: 1,
+    alignSelf: 'stretch',
+    backgroundColor: colors.border,
   },
   balanceLabel: {
     color: colors.primaryDark,
-    fontSize: fontSizes.md,
+    fontSize: fontSizes.sm,
     fontWeight: '700',
   },
   balanceAmount: {
@@ -244,10 +268,18 @@ const styles = StyleSheet.create({
   chipSelected: {
     backgroundColor: colors.accent,
   },
+  chipDisabled: {
+    opacity: 0.45,
+  },
   chipText: {
     color: colors.text,
     fontSize: fontSizes.md,
     fontWeight: '800',
+  },
+  inputLabel: {
+    color: colors.text,
+    fontSize: fontSizes.md,
+    fontWeight: '700',
   },
   input: {
     minHeight: 44,
@@ -259,12 +291,21 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.md,
     backgroundColor: colors.background,
   },
+  inputError: {
+    borderColor: colors.negative,
+    backgroundColor: colors.negativeLight,
+  },
   message: {
     color: colors.successDark,
-    fontSize: fontSizes.md,
+    fontSize: fontSizes.sm,
     fontWeight: '700',
+    lineHeight: 18,
   },
   error: {
     color: colors.negative,
+  },
+  hint: {
+    color: colors.muted,
+    fontSize: fontSizes.sm,
   },
 });

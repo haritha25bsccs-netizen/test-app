@@ -43,7 +43,9 @@ component, and navigation style:
 The Home dashboard shows the child's name, available coins, total earned coins and total savings,
 plus six navigation cards: **Earn Coins** (Chores), **Save Money**, **Spend Money**, **My Goals**,
 **Interest** (5% bonus on new savings) and **Parent Dashboard**. Coin amounts are displayed with
-the 🪙 symbol via `formatCoins` / `formatSignedCoins`.
+the 🪙 symbol via `formatCoins` / `formatSignedCoins`. The separate **Save Money** screen lets
+children enter or pick a coin amount, validates it and moves it from available coins into a chosen
+savings goal without allowing more than the available balance.
 
 Chores appear in colourful cards with title, description and reward coins. Submitting a chore
 sets it to **Pending Approval** and disables further submissions. The **Parent Approval** screen

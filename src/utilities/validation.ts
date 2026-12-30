@@ -1,4 +1,7 @@
+import { formatCoins } from './format';
+
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const COIN_AMOUNT_REGEX = /^\d+(\.\d{1,2})?$/;
 export const MIN_PASSWORD_LENGTH = 6;
 export const MIN_NAME_LENGTH = 2;
 
@@ -86,4 +89,34 @@ export function validateRegistrationDetails(
     password: validatePassword(details.password),
     confirmPassword: validateConfirmPassword(details.password, details.confirmPassword),
   };
+}
+
+export type SavingsValidation = { amount?: number; error?: string };
+
+export function validateSavingsAmount(
+  input: string,
+  availableCoins: number,
+  remainingGoalSpace?: number,
+): SavingsValidation {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return { error: 'Enter how many coins you want to save.' };
+  }
+  if (!COIN_AMOUNT_REGEX.test(trimmed)) {
+    return { error: 'Enter a valid amount (numbers only, up to 2 decimals).' };
+  }
+
+  const amount = Number(trimmed);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { error: 'Enter a coin amount greater than 0.' };
+  }
+  if (amount > availableCoins) {
+    return {
+      error: `You only have ${formatCoins(availableCoins)} available — you cannot save ${formatCoins(amount)}.`,
+    };
+  }
+  if (remainingGoalSpace !== undefined && amount > remainingGoalSpace) {
+    return { error: `Only ${formatCoins(remainingGoalSpace)} left to reach this goal.` };
+  }
+  return { amount };
 }
