@@ -1,8 +1,9 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+﻿import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 
 const USERS_KEY = '@kidfin/users';
 const SESSION_KEY = '@kidfin/session';
+const CHILD_DATA_PREFIX = '@kidfin/child-data/';
 
 export type StoredUser = {
   childName: string;
@@ -11,6 +12,15 @@ export type StoredUser = {
   salt: string;
   passwordHash: string;
   createdAt: string;
+};
+
+export type StoredChildData = {
+  balance: number;
+  totalInterest: number;
+  interestClaimedOnSavings: number;
+  chores: unknown[];
+  goals: unknown[];
+  transactions: unknown[];
 };
 
 function isStoredUser(value: unknown): value is StoredUser {
@@ -57,10 +67,30 @@ export async function saveSessionEmail(email: string | null): Promise<void> {
   }
 }
 
+export function childDataKey(email: string): string {
+  return CHILD_DATA_PREFIX + email.trim().toLowerCase();
+}
+
+export async function loadChildData(email: string): Promise<StoredChildData | null> {
+  try {
+    const raw = await AsyncStorage.getItem(childDataKey(email));
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return parsed as StoredChildData;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveChildData(email: string, data: StoredChildData): Promise<void> {
+  await AsyncStorage.setItem(childDataKey(email), JSON.stringify(data));
+}
+
 export function createSalt(): string {
   return Crypto.randomUUID();
 }
 
 export async function hashPassword(password: string, salt: string): Promise<string> {
-  return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, `${salt}:${password}`);
+  return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, `:`);
 }

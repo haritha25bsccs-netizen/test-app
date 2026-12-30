@@ -2,6 +2,7 @@
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -15,8 +16,11 @@ import {
   daysAgoISO,
   daysFromNowISO,
   getTotalSaved,
+  loadChildData,
+  saveChildData,
 } from '../utilities';
-import type { KidFinContextValue, Transaction } from './types';
+import { useAuth } from './AuthContext';
+import type { Chore, Goal, KidFinContextValue, Transaction } from './types';
 
 type MoneyState = Pick<
   KidFinContextValue,
@@ -113,10 +117,144 @@ function createInitialState(): MoneyState {
   };
 }
 
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function normalizeChore(value: unknown): Chore | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Partial<Chore>;
+  if (
+    typeof v.id !== 'string' ||
+    typeof v.title !== 'string' ||
+    typeof v.description !== 'string' ||
+    typeof v.emoji !== 'string' ||
+    !isFiniteNumber(v.reward) ||
+    (v.status !== 'todo' && v.status !== 'pending' && v.status !== 'approved')
+  ) {
+    return null;
+  }
+  return {
+    id: v.id,
+    title: v.title,
+    description: v.description,
+    emoji: v.emoji,
+    reward: Math.max(0, round(v.reward)),
+    status: v.status,
+  };
+}
+
+function normalizeGoal(value: unknown): Goal | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Partial<Goal>;
+  if (
+    typeof v.id !== 'string' ||
+    typeof v.title !== 'string' ||
+    typeof v.emoji !== 'string' ||
+    !isFiniteNumber(v.target) ||
+    !isFiniteNumber(v.saved) ||
+    typeof v.targetDate !== 'string'
+  ) {
+    return null;
+  }
+  const target = Math.max(0, round(v.target));
+  const saved = Math.min(target, Math.max(0, round(v.saved)));
+  return { id: v.id, title: v.title, emoji: v.emoji, target, saved, targetDate: v.targetDate };
+}
+
+function normalizeTransaction(value: unknown): Transaction | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Partial<Transaction>;
+  if (typeof v.id !== 'string' || typeof v.title !== 'string' || !isFiniteNumber(v.amount) || typeof v.date !== 'string') {
+    return null;
+  }
+  return { id: v.id, title: v.title, amount: round(v.amount), date: v.date };
+}
+
+function normalizeLoadedState(value: unknown): MoneyState | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Partial<MoneyState>;
+  if (
+    !isFiniteNumber(v.balance) ||
+    !isFiniteNumber(v.totalInterest) ||
+    !isFiniteNumber(v.interestClaimedOnSavings) ||
+    !Array.isArray(v.chores) ||
+    !Array.isArray(v.goals) ||
+    !Array.isArray(v.transactions)
+  ) {
+    return null;
+  }
+
+  const chores = v.chores.map(normalizeChore).filter((item): item is Chore => item !== null);
+  const goals = v.goals.map(normalizeGoal).filter((item): item is Goal => item !== null);
+  const seenTx = new Set<string>();
+  const transactions = v.transactions
+    .map(normalizeTransaction)
+    .filter((item): item is Transaction => {
+      if (!item || seenTx.has(item.id)) return false;
+      seenTx.add(item.id);
+      return true;
+    });
+
+  return {
+    balance: Math.max(0, round(v.balance)),
+    totalInterest: Math.max(0, round(v.totalInterest)),
+    interestClaimedOnSavings: Math.max(0, round(v.interestClaimedOnSavings)),
+    chores,
+    goals,
+    transactions,
+  };
+}
+
 export function MoneyProvider({ children }: { children: ReactNode }) {
+  const { user, isLoading: authLoading } = useAuth();
   const [state, setState] = useState<MoneyState>(createInitialState);
+  const [hydratedKey, setHydratedKey] = useState<string | null>(null);
   const stateRef = useRef(state);
+  const hydratedKeyRef = useRef<string | null>(null);
   stateRef.current = state;
+  hydratedKeyRef.current = hydratedKey;
+
+  const storageKey = user?.email ? user.email.trim().toLowerCase() : null;
+
+  useEffect(() => {
+    let active = true;
+
+    // Wait for auth session restore so we don't flash/reset another child's data.
+    if (authLoading) {
+      return () => {
+        active = false;
+      };
+    }
+
+    if (!storageKey) {
+      setState(createInitialState());
+      setHydratedKey(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    setHydratedKey(null);
+    (async () => {
+      const stored = await loadChildData(storageKey);
+      if (!active) return;
+      const normalized = normalizeLoadedState(stored);
+      setState(normalized ?? createInitialState());
+      setHydratedKey(storageKey);
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [storageKey, authLoading]);
+
+  useEffect(() => {
+    if (!storageKey || hydratedKey !== storageKey) return;
+    void saveChildData(storageKey, state).catch(() => {
+      // Ignore storage write errors; in-memory state remains the source of truth for this session.
+    });
+  }, [storageKey, hydratedKey, state]);
 
   const submitChore = useCallback((id: string): boolean => {
     const target = stateRef.current.chores.find((item) => item.id === id);
@@ -471,8 +609,12 @@ export function MoneyProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetDemoData = useCallback(() => {
-    setState(createInitialState());
-  }, []);
+    const fresh = createInitialState();
+    setState(fresh);
+    if (storageKey) {
+      void saveChildData(storageKey, fresh);
+    }
+  }, [storageKey]);
 
   const value = useMemo<KidFinContextValue>(
     () => ({
@@ -525,6 +667,9 @@ export function useMoney(): KidFinContextValue {
 // Backward-compatible aliases used across the existing app.
 export const KidFinProvider = MoneyProvider;
 export const useKidFin = useMoney;
+
+
+
 
 
 
