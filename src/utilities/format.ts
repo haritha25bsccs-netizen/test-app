@@ -1,4 +1,4 @@
-﻿export const COIN_SYMBOL = 'ðŸª™';
+export const COIN_SYMBOL = '🪙';
 
 export function formatCoins(amount: number): string {
   const sign = amount < 0 ? '-' : '';

@@ -1,6 +1,7 @@
-﻿import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import {
+  FinancialSummaryScreen,
   HistoryScreen,
   InterestScreen,
   ParentApprovalScreen,
@@ -54,8 +55,10 @@ export function MainStack() {
         options={{ title: 'Savings Matching' }}
       />
       <Stack.Screen name="History" component={HistoryScreen} options={{ title: 'History' }} />
+      <Stack.Screen name="FinancialSummary" component={FinancialSummaryScreen} options={{ title: 'Financial Summary' }} />
     </Stack.Navigator>
   );
 }
+
 
 

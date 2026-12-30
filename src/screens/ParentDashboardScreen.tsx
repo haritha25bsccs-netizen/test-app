@@ -1,4 +1,4 @@
-﻿import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -18,7 +18,7 @@ import {
   formatCoins,
   getChoreCounts,
   getGoalProgress,
-  getTotalEarned,
+  getFinancialSummary,
   getTotalSaved,
   spacing,
 } from '../utilities';
@@ -26,20 +26,21 @@ import {
 export function ParentDashboardScreen() {
   const navigation = useNavigation<NavigationProp<MainStackParamList>>();
   const { user } = useAuth();
-  const { balance, chores, goals, transactions, totalInterest } = useKidFin();
+  const { balance, chores, goals, transactions } = useKidFin();
   const totalSaved = getTotalSaved(goals);
-  const totalEarned = getTotalEarned(transactions);
+  const summary = getFinancialSummary({ balance, goals, transactions });
+  const totalEarned = summary.totalEarned;
+  const totalSpent = summary.totalSpending;
   const counts = getChoreCounts(chores);
   const completedChores = chores.filter((chore) => chore.status === 'approved');
   const spendingTransactions = transactions.filter((transaction) => transaction.amount < 0);
-  const totalSpent = spendingTransactions.reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ScreenHeader
           title="Parent Dashboard"
-          subtitle={`A quick look at 's money progress`}
+          subtitle={`A quick look at ${user?.childName ?? 'your child'}'s money progress`}
         />
 
         <View style={styles.familyCard}>
@@ -59,15 +60,15 @@ export function ParentDashboardScreen() {
           <StatCard label="Savings" value={formatCoins(totalSaved)} tint={colors.successLight} />
           <StatCard label="Spending" value={formatCoins(totalSpent)} tint={colors.warningLight} />
           <StatCard label="Earned coins" value={formatCoins(totalEarned)} tint={colors.accentLight} />
-          <StatCard label="Completed chores" value={`/`} tint={colors.primaryLight} />
-          <StatCard label="Savings goals" value={``} tint={colors.successLight} />
+          <StatCard label="Completed chores" value={`${counts.approved}/${chores.length}`} tint={colors.primaryLight} />
+          <StatCard label="Savings goals" value={`${goals.length}`} tint={colors.successLight} />
         </View>
 
         <SectionTitle title="Parent actions" />
         <View style={styles.actionRow}>
           <View style={styles.actionButton}>
             <ActionButton
-              label={`Chore approvals ()`}
+              label={`Chore approvals (${counts.pending})`}
               variant="warning"
               onPress={() => navigation.navigate('ParentApproval')}
             />
@@ -77,6 +78,13 @@ export function ParentDashboardScreen() {
               label="Savings matching"
               variant="primary"
               onPress={() => navigation.navigate('SavingsMatching')}
+            />
+          </View>
+          <View style={styles.actionButton}>
+            <ActionButton
+              label="Financial summary"
+              variant="secondary"
+              onPress={() => navigation.navigate('FinancialSummary')}
             />
           </View>
         </View>
@@ -143,7 +151,7 @@ export function ParentDashboardScreen() {
         <View style={styles.noteCard}>
           <Text style={styles.noteTitle}>Virtual interest earned</Text>
           <Text style={styles.noteText}>
-            {user?.childName ?? 'Your child'} has earned {formatCoins(totalInterest)} in virtual interest so far.
+            {user?.childName ?? 'Your child'} has earned {formatCoins(summary.virtualInterest)} in virtual interest from transactions so far.
           </Text>
         </View>
       </ScrollView>
@@ -190,3 +198,6 @@ const styles = StyleSheet.create({
   noteTitle: { color: colors.accentDark, fontSize: fontSizes.md, fontWeight: '800' },
   noteText: { color: colors.text, fontSize: fontSizes.md, lineHeight: 20 },
 });
+
+
+

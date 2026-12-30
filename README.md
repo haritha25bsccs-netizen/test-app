@@ -21,7 +21,7 @@ index.ts                # Expo entry point
 app.json                # Expo app configuration
 assets/                 # App icon, adaptive icon, splash, favicon
 src/
-  screens/              # Welcome, Login, Register, Home (dashboard), Chores, Goals, Profile, SaveMoney, SpendMoney, Interest, ParentDashboard, ParentApproval
+  screens/              # Welcome, Login, Register, Home, Chores, Goals, Profile, SaveMoney, SpendMoney, Interest, ParentDashboard, ParentApproval, SavingsMatching, History, FinancialSummary
   components/           # Reusable UI (PiggyBankIllustration, DashboardCard, BalanceCard, AuthField, ActionButton, ProgressTrack, ...)
   context/              # AuthProvider, shared MoneyProvider (MoneyContext) + hooks and types
   navigation/           # Auth stack (Welcome -> Login / Register), Main stack (dashboard cards), bottom tabs
@@ -40,12 +40,12 @@ component, and navigation style:
 - `borderRadius` — `sm` through `xxl` plus `pill`
 - `theme` — combined token object
 
-The Home dashboard shows the child's name, available coins, total earned coins and total savings,
-plus six navigation cards: **Earn Coins** (Chores), **Save Money**, **Spend Money**, **My Goals**,
-**Interest** (5% bonus on new savings) and **Parent Dashboard**. Coin amounts are displayed with
-the 🪙 symbol via `formatCoins` / `formatSignedCoins`. The separate **Save Money** screen lets
-children enter or pick a coin amount, validates it and moves it from available coins into a chosen
-savings goal without allowing more than the available balance.
+The Home dashboard shows the child's name, available coins, total earned coins, total savings and
+virtual interest, plus navigation cards: **Earn Coins** (Chores), **Save Money**, **Spend Money**,
+**My Goals**, **Interest** (5% bonus on new savings), **Parent Dashboard**, **History** and
+**Summary**. Coin amounts are displayed with the 🪙 symbol via `formatCoins` / `formatSignedCoins`.
+The separate **Save Money** screen lets children enter or pick a coin amount, validates it and moves
+it from available coins into a chosen savings goal without allowing more than the available balance.
 
 Chores appear in colourful cards with title, description and reward coins. Submitting a chore
 sets it to **Pending Approval** and disables further submissions. The **Parent Approval** screen
@@ -53,7 +53,23 @@ sets it to **Pending Approval** and disables further submissions. The **Parent A
 approval credits the reward to the child's available coins exactly once and immediately updates
 the chore status, while rejection returns the chore to **To Do**.
 
-State is seeded with demo data and kept in memory via the shared `MoneyProvider` (`MoneyContext`); data resets on reload. All coin actions use reliable state updates, block negative balances/overspending, and prevent duplicate chore rewards/transactions so the dashboard stays in sync.
+The **Parent Dashboard** shows available coins, savings, spending, earned coins, completed chores
+and savings goals with progress bars, plus links to **Chore Approvals**, **Savings Matching** and
+**Financial Summary**. Savings Matching lets a parent enter a virtual matching contribution for a
+goal; it requires confirmation before adding, moves coins from available coins into the goal (no
+extra coins created), updates transaction history and blocks duplicate contributions.
+
+**History** lists all transactions with description, amount and date, and provides type filters
+(Earned, Saved, Spent, Interest, Parent match, Refund). **Financial Summary** computes total earned,
+available coins, total savings, total spending and virtual interest from stored transactions and
+current balances via `getFinancialSummary` in `src/utilities/calculations.ts`.
+
+State is seeded with demo data and managed by the shared `MoneyProvider` (`MoneyContext`). All coin
+actions use reliable state updates, block negative balances/overspending, and prevent duplicate chore
+rewards/transactions so every screen stays in sync. Each child's wallet balance, savings, chores,
+goals and transactions are stored under a separate AsyncStorage key
+(`@kidfin/child-data/<email>`) and restored on app restart.
+
 Registration, login and session persistence are handled locally by `AuthProvider` using
 `@react-native-async-storage/async-storage`. Passwords are salted and hashed with `expo-crypto`
 before storage (no plaintext passwords, no backend). The active session survives app restarts;

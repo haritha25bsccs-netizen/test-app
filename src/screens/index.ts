@@ -1,4 +1,5 @@
-﻿export { ChoresScreen } from './ChoresScreen';
+export { ChoresScreen } from './ChoresScreen';
+export { FinancialSummaryScreen } from './FinancialSummaryScreen';
 export { GoalsScreen } from './GoalsScreen';
 export { HistoryScreen } from './HistoryScreen';
 export { HomeScreen } from './HomeScreen';
@@ -12,5 +13,6 @@ export { SaveMoneyScreen } from './SaveMoneyScreen';
 export { SavingsMatchingScreen } from './SavingsMatchingScreen';
 export { SpendMoneyScreen } from './SpendMoneyScreen';
 export { WelcomeScreen } from './WelcomeScreen';
+
 
 

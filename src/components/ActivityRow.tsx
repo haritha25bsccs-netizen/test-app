@@ -1,4 +1,4 @@
-﻿import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { Transaction } from '../context/types';
 import { borderRadius, colors, fontSizes, formatDate, formatSignedCoins, spacing } from '../utilities';
@@ -19,7 +19,7 @@ export function ActivityRow({ transaction }: ActivityRowProps) {
         ]}
       >
         <Text style={[styles.iconText, { color: isEarning ? colors.successDark : colors.warningDark }]}>
-          {isEarning ? '+' : 'âˆ’'}
+          {isEarning ? '+' : '−'}
         </Text>
       </View>
       <View style={styles.details}>

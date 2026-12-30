@@ -57,10 +57,81 @@ export function getTotalSaved(goals: Goal[]): number {
   return goals.reduce((sum, goal) => sum + goal.saved, 0);
 }
 
+export type TransactionKind =
+  | 'earned'
+  | 'saved'
+  | 'spent'
+  | 'interest'
+  | 'parent_match'
+  | 'refund';
+
+export function getTransactionKind(transaction: Transaction): TransactionKind {
+  const title = transaction.title.toLowerCase();
+  if (title.includes('interest')) return 'interest';
+  if (title.includes('parent match')) return 'parent_match';
+  if (title.startsWith('saved for ')) return 'saved';
+  if (title.startsWith('goal deleted:')) return 'refund';
+  if (transaction.amount >= 0) return 'earned';
+  return 'spent';
+}
+
 export function getTotalEarned(transactions: Transaction[]): number {
-  return transactions
-    .filter((transaction) => transaction.amount > 0)
-    .reduce((sum, transaction) => sum + transaction.amount, 0);
+  // Earned coins from chores/rewards/allowance (positive transactions that are not virtual interest).
+  return roundCoins(
+    transactions
+      .filter((transaction) => getTransactionKind(transaction) === 'earned')
+      .reduce((sum, transaction) => sum + transaction.amount, 0),
+  );
+}
+
+export function getTotalSpent(transactions: Transaction[]): number {
+  return roundCoins(
+    transactions
+      .filter((transaction) => getTransactionKind(transaction) === 'spent')
+      .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0),
+  );
+}
+
+export function getTotalInterestEarned(transactions: Transaction[]): number {
+  return roundCoins(
+    transactions
+      .filter((transaction) => getTransactionKind(transaction) === 'interest')
+      .reduce((sum, transaction) => sum + Math.max(0, transaction.amount), 0),
+  );
+}
+
+export function getTotalSavedByTransactions(transactions: Transaction[]): number {
+  // Coins moved into savings (includes parent matching transfers recorded as savings movements).
+  return roundCoins(
+    transactions
+      .filter((transaction) => {
+        const kind = getTransactionKind(transaction);
+        return kind === 'saved' || kind === 'parent_match';
+      })
+      .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0),
+  );
+}
+
+export type FinancialSummary = {
+  totalEarned: number;
+  availableCoins: number;
+  totalSavings: number;
+  totalSpending: number;
+  virtualInterest: number;
+};
+
+export function getFinancialSummary(input: {
+  balance: number;
+  goals: Goal[];
+  transactions: Transaction[];
+}): FinancialSummary {
+  return {
+    totalEarned: getTotalEarned(input.transactions),
+    availableCoins: roundCoins(normalizeMoney(input.balance)),
+    totalSavings: roundCoins(getTotalSaved(input.goals)),
+    totalSpending: getTotalSpent(input.transactions),
+    virtualInterest: getTotalInterestEarned(input.transactions),
+  };
 }
 
 export function getChoreCounts(chores: Chore[]) {
@@ -117,3 +188,4 @@ export function calculateCompoundInterest(
 export function calculateInterest(eligibleSavings: number, options: InterestOptions = {}): number {
   return calculateSimpleInterest(eligibleSavings, options);
 }
+

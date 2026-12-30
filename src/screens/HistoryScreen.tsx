@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,10 +12,10 @@ import {
   formatCoins,
   formatDateTime,
   formatSignedCoins,
+  getTransactionKind,
   spacing,
+  type TransactionKind,
 } from '../utilities';
-
-type TransactionKind = 'earned' | 'saved' | 'spent' | 'interest' | 'parent_match';
 
 type Filter = 'all' | TransactionKind;
 
@@ -26,16 +26,8 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'spent', label: 'Spent' },
   { key: 'interest', label: 'Interest' },
   { key: 'parent_match', label: 'Parent match' },
+  { key: 'refund', label: 'Refund' },
 ];
-
-function getTransactionKind(transaction: Transaction): TransactionKind {
-  const title = transaction.title.toLowerCase();
-  if (title.includes('interest')) return 'interest';
-  if (title.includes('parent match')) return 'parent_match';
-  if (title.startsWith('saved for ')) return 'saved';
-  if (transaction.amount >= 0) return 'earned';
-  return 'spent';
-}
 
 function kindLabel(kind: TransactionKind): string {
   switch (kind) {
@@ -49,6 +41,8 @@ function kindLabel(kind: TransactionKind): string {
       return 'Interest';
     case 'parent_match':
       return 'Parent match';
+    case 'refund':
+      return 'Refund';
   }
 }
 
@@ -64,6 +58,8 @@ function kindColor(kind: TransactionKind): { bg: string; text: string } {
       return { bg: colors.accentLight, text: colors.accentDark };
     case 'parent_match':
       return { bg: colors.primaryLight, text: colors.primary };
+    case 'refund':
+      return { bg: colors.surface, text: colors.muted };
   }
 }
 
@@ -207,4 +203,3 @@ const styles = StyleSheet.create({
   date: { color: colors.muted, fontSize: fontSizes.sm },
   empty: { color: colors.muted, fontSize: fontSizes.md },
 });
-

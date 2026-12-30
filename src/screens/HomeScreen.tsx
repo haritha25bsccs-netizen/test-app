@@ -1,4 +1,4 @@
-﻿import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,8 +10,7 @@ import {
   colors,
   fontSizes,
   formatCoins,
-  getTotalEarned,
-  getTotalSaved,
+  getFinancialSummary,
   spacing,
 } from '../utilities';
 
@@ -74,21 +73,29 @@ const cardRows = [
       accent: colors.accentLight,
       route: 'History' as const,
     },
+    {
+      title: 'Summary',
+      subtitle: 'Totals from your real data',
+      icon: 'chart-box-outline' as const,
+      accent: colors.successLight,
+      route: 'FinancialSummary' as const,
+    },
   ],
 ];
 
 export function HomeScreen() {
   const navigation = useNavigation<DashboardNavigation>();
   const { user } = useAuth();
-  const { balance, goals, transactions, totalInterest } = useKidFin();
-  const totalSaved = getTotalSaved(goals);
-  const totalEarned = getTotalEarned(transactions);
+  const { balance, goals, transactions } = useKidFin();
+  const summary = getFinancialSummary({ balance, goals, transactions });
+  const totalSaved = summary.totalSavings;
+  const totalEarned = summary.totalEarned;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ScreenHeader
-          title={`Hi, ${user?.childName ?? 'friend'} ðŸ‘‹`}
+          title={`Hi, ${user?.childName ?? 'friend'} 👋`}
           subtitle="Your KidFin dashboard"
         />
 
@@ -112,7 +119,7 @@ export function HomeScreen() {
         </View>
         <View style={styles.interestStrip}>
           <Text style={styles.interestLabel}>Interest earned so far</Text>
-          <Text style={styles.interestValue}>{formatCoins(totalInterest)}</Text>
+          <Text style={styles.interestValue}>{formatCoins(summary.virtualInterest)}</Text>
         </View>
 
         <SectionTitle title="Quick Actions" />
@@ -239,4 +246,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
 });
+
+
 

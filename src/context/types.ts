@@ -1,4 +1,4 @@
-﻿export type ChoreStatus = 'todo' | 'pending' | 'approved';
+export type ChoreStatus = 'todo' | 'pending' | 'approved';
 
 export type Chore = {
   id: string;
