@@ -40,6 +40,11 @@ export type KidFinContextValue = {
   rejectAllChores: () => number;
   addToGoal: (id: string, amount: number) => void;
   addGoal: (title: string, target: number, emoji: string, targetDate: string) => void;
+  updateGoal: (
+    id: string,
+    updates: { title: string; target: number; emoji: string; targetDate: string },
+  ) => void;
+  deleteGoal: (id: string) => void;
   spendCoins: (amount: number, title: string) => boolean;
   claimInterest: () => number;
   resetDemoData: () => void;

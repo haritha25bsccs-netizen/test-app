@@ -256,6 +256,71 @@ export function KidFinProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const updateGoal = useCallback(
+    (
+      id: string,
+      updates: { title: string; target: number; emoji: string; targetDate: string },
+    ) => {
+      const trimmed = updates.title.trim();
+      const trimmedEmoji = updates.emoji.trim();
+      const trimmedDate = updates.targetDate.trim();
+      const parsedDate = new Date(`${trimmedDate}T00:00:00`);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      if (
+        !trimmed ||
+        !Number.isFinite(updates.target) ||
+        updates.target <= 0 ||
+        !trimmedEmoji ||
+        !trimmedDate ||
+        Number.isNaN(parsedDate.getTime()) ||
+        parsedDate < today
+      ) {
+        return;
+      }
+
+      setState((current) => {
+        const goal = current.goals.find((item) => item.id === id);
+        if (!goal || updates.target < goal.saved) return current;
+
+        return {
+          ...current,
+          goals: current.goals.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  title: trimmed,
+                  emoji: trimmedEmoji,
+                  target: round(updates.target),
+                  targetDate: trimmedDate,
+                }
+              : item,
+          ),
+        };
+      });
+    },
+    [],
+  );
+
+  const deleteGoal = useCallback((id: string) => {
+    setState((current) => {
+      const goal = current.goals.find((item) => item.id === id);
+      if (!goal) return current;
+
+      const refunded = round(goal.saved);
+      return {
+        ...current,
+        balance: round(current.balance + refunded),
+        goals: current.goals.filter((item) => item.id !== id),
+        transactions:
+          refunded > 0
+            ? [makeTransaction(`Goal deleted: ${goal.title} (coins returned)`, refunded), ...current.transactions]
+            : current.transactions,
+      };
+    });
+  }, []);
+
   const spendCoins = useCallback(
     (amount: number, title: string): boolean => {
       if (!Number.isFinite(amount) || amount <= 0 || amount > state.balance) return false;
@@ -319,6 +384,8 @@ export function KidFinProvider({ children }: { children: ReactNode }) {
       rejectAllChores,
       addToGoal,
       addGoal,
+      updateGoal,
+      deleteGoal,
       spendCoins,
       claimInterest,
       resetDemoData,
@@ -333,6 +400,8 @@ export function KidFinProvider({ children }: { children: ReactNode }) {
       rejectAllChores,
       addToGoal,
       addGoal,
+      updateGoal,
+      deleteGoal,
       spendCoins,
       claimInterest,
       resetDemoData,
