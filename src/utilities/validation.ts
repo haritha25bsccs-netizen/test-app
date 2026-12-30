@@ -91,13 +91,13 @@ export function validateRegistrationDetails(
   };
 }
 
-export type SavingsValidation = { amount?: number; error?: string };
+export type AmountValidation = { amount?: number; error?: string };
 
 export function validateSavingsAmount(
   input: string,
   availableCoins: number,
   remainingGoalSpace?: number,
-): SavingsValidation {
+): AmountValidation {
   const trimmed = input.trim();
   if (!trimmed) {
     return { error: 'Enter how many coins you want to save.' };
@@ -119,4 +119,32 @@ export function validateSavingsAmount(
     return { error: `Only ${formatCoins(remainingGoalSpace)} left to reach this goal.` };
   }
   return { amount };
+}
+
+export function validateSpendAmount(input: string, availableCoins: number): AmountValidation {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return { error: 'Enter how many coins you want to spend.' };
+  }
+  if (!COIN_AMOUNT_REGEX.test(trimmed)) {
+    return { error: 'Enter a valid amount (numbers only, up to 2 decimals).' };
+  }
+
+  const amount = Number(trimmed);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { error: 'Enter a coin amount greater than 0.' };
+  }
+  if (amount > availableCoins) {
+    return {
+      error: `You only have ${formatCoins(availableCoins)} available. You cannot spend ${formatCoins(amount)}.`,
+    };
+  }
+  return { amount };
+}
+
+export function validateSpendDescription(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return 'Enter what you are spending coins on.';
+  if (trimmed.length < 2) return 'Description is too short.';
+  return undefined;
 }
