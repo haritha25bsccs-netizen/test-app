@@ -58,7 +58,7 @@ export function HistoryScreen() {
   );
 
   const totals = useMemo(() => {
-    return decorated.reduce(
+    const raw = decorated.reduce(
       (acc, item) => {
         const amount = Math.abs(item.amount);
         if (item.kind === 'earned') acc.earned += amount;
@@ -70,6 +70,13 @@ export function HistoryScreen() {
       },
       { earned: 0, saved: 0, spent: 0, interest: 0, parentMatch: 0 },
     );
+    return {
+      earned: Math.round(raw.earned * 100) / 100,
+      saved: Math.round(raw.saved * 100) / 100,
+      spent: Math.round(raw.spent * 100) / 100,
+      interest: Math.round(raw.interest * 100) / 100,
+      parentMatch: Math.round(raw.parentMatch * 100) / 100,
+    };
   }, [decorated]);
 
   if (isLoading) {
