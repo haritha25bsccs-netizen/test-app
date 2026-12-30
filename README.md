@@ -23,7 +23,7 @@ assets/                 # App icon, adaptive icon, splash, favicon
 src/
   screens/              # Welcome, Login, Register, Home (dashboard), Chores, Goals, Profile, SaveMoney, SpendMoney, Interest, ParentDashboard, ParentApproval
   components/           # Reusable UI (PiggyBankIllustration, DashboardCard, BalanceCard, AuthField, ActionButton, ProgressTrack, ...)
-  context/              # AuthProvider, KidFinProvider + hooks and types
+  context/              # AuthProvider, shared MoneyProvider (MoneyContext) + hooks and types
   navigation/           # Auth stack (Welcome -> Login / Register), Main stack (dashboard cards), bottom tabs
   utilities/            # Formatting, calculations, validation, theme tokens, AsyncStorage helpers
 ```
@@ -53,9 +53,10 @@ sets it to **Pending Approval** and disables further submissions. The **Parent A
 approval credits the reward to the child's available coins exactly once and immediately updates
 the chore status, while rejection returns the chore to **To Do**.
 
-State is seeded with demo data and kept in memory via `KidFinProvider`; data resets on reload.
+State is seeded with demo data and kept in memory via the shared `MoneyProvider` (`MoneyContext`); data resets on reload. All coin actions use reliable state updates, block negative balances/overspending, and prevent duplicate chore rewards/transactions so the dashboard stays in sync.
 Registration, login and session persistence are handled locally by `AuthProvider` using
 `@react-native-async-storage/async-storage`. Passwords are salted and hashed with `expo-crypto`
 before storage (no plaintext passwords, no backend). The active session survives app restarts;
 use **Log Out** on the Profile tab to clear it.
 `Common-Template/` is an existing submodule and is left untouched.
+

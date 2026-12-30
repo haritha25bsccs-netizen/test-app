@@ -25,7 +25,7 @@ export type Transaction = {
   date: string;
 };
 
-export type KidFinContextValue = {
+export type MoneyContextValue = {
   balance: number;
   totalInterest: number;
   interestClaimedOnSavings: number;
@@ -49,3 +49,6 @@ export type KidFinContextValue = {
   claimInterest: () => number;
   resetDemoData: () => void;
 };
+
+// Backward-compatible alias.
+export type KidFinContextValue = MoneyContextValue;
